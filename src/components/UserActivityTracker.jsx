@@ -1,11 +1,12 @@
 // File: src/components/UserActivityTracker.jsx
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from "react";
 
 const IDLE_TIMEOUT_MS = 30000; // 30 seconds
 
-const UserActivityTracker = () => {
+const UserActivityTracker = forwardRef((props, ref) => {
   const [mouseClicks, setMouseClicks] = useState(0);
+  const [mouseMoves, setMouseMoves] = useState(0); // 🆕 New state
   const [keyCounts, setKeyCounts] = useState({
     ArrowUp: 0,
     ArrowDown: 0,
@@ -17,10 +18,11 @@ const UserActivityTracker = () => {
     down: 0,
   });
   const [idleEvents, setIdleEvents] = useState(0);
+
   const idleTimer = useRef(null);
   const lastScrollTop = useRef(window.scrollY);
+  const startTimeRef = useRef(performance.now());
 
-  // Reset idle timer and update state if idle
   const resetIdleTimer = () => {
     clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => {
@@ -34,9 +36,13 @@ const UserActivityTracker = () => {
       resetIdleTimer();
     };
 
+    const handleMouseMove = () => {
+      setMouseMoves(prev => prev + 1);
+      resetIdleTimer();
+    };
+
     const handleKeyDown = (e) => {
       if (Object.prototype.hasOwnProperty.call(keyCounts, e.key)) {
-
         setKeyCounts(prev => ({
           ...prev,
           [e.key]: prev[e.key] + 1,
@@ -59,6 +65,7 @@ const UserActivityTracker = () => {
     };
 
     window.addEventListener("click", handleClick);
+    window.addEventListener("mousemove", handleMouseMove); // 🆕
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("scroll", handleScroll);
 
@@ -66,11 +73,38 @@ const UserActivityTracker = () => {
 
     return () => {
       window.removeEventListener("click", handleClick);
+      window.removeEventListener("mousemove", handleMouseMove); // 🧹
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("scroll", handleScroll);
       clearTimeout(idleTimer.current);
     };
   }, []);
+
+  useImperativeHandle(ref, () => ({
+    getBehaviorData: () => {
+      const totalSessionTime = Math.floor((performance.now() - startTimeRef.current) / 1000);
+
+      return {
+        session_id: "session123", // You can replace with actual session logic
+        keystroke_count:
+          keyCounts.ArrowUp +
+          keyCounts.ArrowDown +
+          keyCounts.ArrowLeft +
+          keyCounts.ArrowRight,
+        arrow_key_count:
+          keyCounts.ArrowUp +
+          keyCounts.ArrowDown +
+          keyCounts.ArrowLeft +
+          keyCounts.ArrowRight, // Flattened for backend
+        mouse_click_count: mouseClicks,
+        mouse_move_count: mouseMoves,
+        scroll_up_count: scrollCounts.up,
+        scroll_down_count: scrollCounts.down,
+        idle_count: idleEvents,
+        total_session_time: totalSessionTime,
+      };
+    },
+  }));
 
   return (
     <div
@@ -87,6 +121,7 @@ const UserActivityTracker = () => {
       }}
     >
       <div>🖱️ Clicks: {mouseClicks}</div>
+      <div>🖱️ Moves: {mouseMoves}</div>
       <div>
         ⬆️ Up: {keyCounts.ArrowUp} ⬇️ Down: {keyCounts.ArrowDown}
       </div>
@@ -99,6 +134,7 @@ const UserActivityTracker = () => {
       <div>⏳ Went Idle: {idleEvents} times</div>
     </div>
   );
-};
+});
 
+UserActivityTracker.displayName = "UserActivityTracker";
 export default UserActivityTracker;

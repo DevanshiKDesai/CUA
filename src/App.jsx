@@ -1,29 +1,41 @@
 // File: src/App.jsx
 
-import { useContext } from "react";
+import { useContext, useRef } from "react";
 import Navbar from "./components/Navbar";
 import { Box, ChakraProvider } from "@chakra-ui/react";
 import { Pannel } from "./components/NavbarPanel";
 import { Allroutes } from "./components/Allroutes";
 import { AuthContext, AuthProvider } from "./AuthContext/AuthProvider";
 import { Footer } from "./components/Footer";
-import UserActivityTracker from "./components/UserActivityTracker"; // Calls the user-activity-tracker
+import UserActivityTracker from "./components/UserActivityTracker";
 
-// Component to encapsulate the logic that needs AuthContext.
+// ✅ Context Providers
+import { CartProvider } from "./context/CartContext";
+import { TrackingContextProvider } from "./context/TrackingContext";
+
+// ✅ New: Tracker ref context
+import { createContext } from "react";
+
+// Export so Checkout and others can consume the ref
+export const TrackerRefContext = createContext(null);
+
+// Extracted component to access AuthContext
 const AppContent = () => {
   const { signin, cart } = useContext(AuthContext);
 
-  const NAVBAR_HEIGHT_PX = "70px"; // Adjust if needed
+  const trackerRef = useRef(); // ✅ Needed to call getBehaviorData later
+
+  const NAVBAR_HEIGHT_PX = "70px";
 
   return (
-    <>
-      {/* TRACKER GOES HERE: Always runs in the background */}
-      <UserActivityTracker />
+    <TrackerRefContext.Provider value={trackerRef}>
+      {/* ✅ Tracker is global, exposes getBehaviorData via ref */}
+      <UserActivityTracker ref={trackerRef} />
 
-      {signin ? null : (
+      {!signin && (
         <>
           <Navbar />
-          {cart ? null : <Pannel />}
+          {!cart && <Pannel />}
         </>
       )}
 
@@ -32,7 +44,7 @@ const AppContent = () => {
       </Box>
 
       <Footer />
-    </>
+    </TrackerRefContext.Provider>
   );
 };
 
@@ -40,7 +52,11 @@ function App() {
   return (
     <ChakraProvider>
       <AuthProvider>
-        <AppContent />
+        <CartProvider>
+          <TrackingContextProvider>
+            <AppContent />
+          </TrackingContextProvider>
+        </CartProvider>
       </AuthProvider>
     </ChakraProvider>
   );
