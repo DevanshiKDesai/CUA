@@ -1,110 +1,79 @@
 // File: src/components/UserActivityTracker.jsx
 
-import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from "react";
-
-const IDLE_TIMEOUT_MS = 30000; // 30 seconds
+import React, {
+  useImperativeHandle,
+  forwardRef,
+  useContext
+} from "react";
+import { sendBehavioralData } from "../api/behaviorApi";
+import { createOrUpdateTransactionProfile } from "../api/transactionApi";
+import { TrackingContext } from "../context/TrackingContext";
 
 const UserActivityTracker = forwardRef((props, ref) => {
-  const [mouseClicks, setMouseClicks] = useState(0);
-  const [mouseMoves, setMouseMoves] = useState(0); // 🆕 New state
-  const [keyCounts, setKeyCounts] = useState({
-    ArrowUp: 0,
-    ArrowDown: 0,
-    ArrowLeft: 0,
-    ArrowRight: 0,
+  const { 
+    userId, 
+    sessionId, 
+    mouseClicks, 
+    mouseMoves, 
+    keyCounts, 
+    scrollCounts, 
+    idleEvents, 
+    getBehavioralMetrics 
+  } = useContext(TrackingContext);
+
+  useImperativeHandle(ref, () => {
+    console.log("UserActivityTracker: Exposing triggerSiferDataSubmission via ref.");
+    return {
+      /**
+       * Triggers the submission of S.I.F.E.R. behavioral and transaction profile data.
+       * This method is intended to be called from the component that initiates the checkout flow
+       * (e.g., a "Checkout" button on the cart page).
+       * @param {object} purchaseDetails - Object containing transaction metrics like average_purchase_value, purchase_frequency, last_purchase_amount.
+       */
+      triggerSiferDataSubmission: async (purchaseDetails) => {
+        console.log("UserActivityTracker: triggerSiferDataSubmission called.");
+        if (!sessionId || !userId) {
+          console.error("Cannot process data submission: Session ID or User ID is missing. Backend calls will fail.");
+          // In a real app, replace with a Chakra UI Toast or Modal
+          alert("Error: Session or User not initialized. Please refresh the page."); 
+          return;
+        }
+
+        console.log("S.I.F.E.R. data submission initiated. Sending behavioral and transaction data...");
+
+        const currentBehaviorData = getBehavioralMetrics();
+
+        const behaviorDataToSend = {
+          session_id: sessionId,
+          ...currentBehaviorData,
+        };
+
+        try {
+          // 1. Send Behavioral Data
+          console.log("Sending behavioral data:", behaviorDataToSend);
+          await sendBehavioralData(behaviorDataToSend);
+          console.log("✅ Behavioral data sent successfully.");
+
+          // 2. Send Transaction Profile Data
+          const transactionProfileData = {
+            user_id: userId,
+            ...purchaseDetails,
+          };
+          console.log("Sending transaction profile data:", transactionProfileData);
+          await createOrUpdateTransactionProfile(transactionProfileData);
+          console.log("✅ Transaction profile updated successfully.");
+
+          // In a real app, you might return a success status or handle navigation
+          // alert("S.I.F.E.R. data logged successfully!"); // This alert is now optional, depends on UX
+          
+        } catch (error) {
+          console.error("❌ Error during S.I.F.E.R. data submission:", error);
+          // alert("S.I.F.E.R. data submission failed! See console for details."); // Optional alert
+          throw error; // Re-throw so calling component can handle navigation/toast
+        }
+      },
+    };
   });
-  const [scrollCounts, setScrollCounts] = useState({
-    up: 0,
-    down: 0,
-  });
-  const [idleEvents, setIdleEvents] = useState(0);
-
-  const idleTimer = useRef(null);
-  const lastScrollTop = useRef(window.scrollY);
-  const startTimeRef = useRef(performance.now());
-
-  const resetIdleTimer = () => {
-    clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(() => {
-      setIdleEvents(prev => prev + 1);
-    }, IDLE_TIMEOUT_MS);
-  };
-
-  useEffect(() => {
-    const handleClick = () => {
-      setMouseClicks(prev => prev + 1);
-      resetIdleTimer();
-    };
-
-    const handleMouseMove = () => {
-      setMouseMoves(prev => prev + 1);
-      resetIdleTimer();
-    };
-
-    const handleKeyDown = (e) => {
-      if (Object.prototype.hasOwnProperty.call(keyCounts, e.key)) {
-        setKeyCounts(prev => ({
-          ...prev,
-          [e.key]: prev[e.key] + 1,
-        }));
-      }
-      resetIdleTimer();
-    };
-
-    const handleScroll = () => {
-      const currentScrollTop = window.scrollY;
-      const direction = currentScrollTop > lastScrollTop.current ? "down" : "up";
-      lastScrollTop.current = currentScrollTop;
-
-      setScrollCounts(prev => ({
-        ...prev,
-        [direction]: prev[direction] + 1,
-      }));
-
-      resetIdleTimer();
-    };
-
-    window.addEventListener("click", handleClick);
-    window.addEventListener("mousemove", handleMouseMove); // 🆕
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("scroll", handleScroll);
-
-    resetIdleTimer();
-
-    return () => {
-      window.removeEventListener("click", handleClick);
-      window.removeEventListener("mousemove", handleMouseMove); // 🧹
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("scroll", handleScroll);
-      clearTimeout(idleTimer.current);
-    };
-  }, []);
-
-  useImperativeHandle(ref, () => ({
-    getBehaviorData: () => {
-      const totalSessionTime = Math.floor((performance.now() - startTimeRef.current) / 1000);
-
-      return {
-        session_id: "session123", // You can replace with actual session logic
-        keystroke_count:
-          keyCounts.ArrowUp +
-          keyCounts.ArrowDown +
-          keyCounts.ArrowLeft +
-          keyCounts.ArrowRight,
-        arrow_key_count:
-          keyCounts.ArrowUp +
-          keyCounts.ArrowDown +
-          keyCounts.ArrowLeft +
-          keyCounts.ArrowRight, // Flattened for backend
-        mouse_click_count: mouseClicks,
-        mouse_move_count: mouseMoves,
-        scroll_up_count: scrollCounts.up,
-        scroll_down_count: scrollCounts.down,
-        idle_count: idleEvents,
-        total_session_time: totalSessionTime,
-      };
-    },
-  }));
 
   return (
     <div
@@ -120,6 +89,9 @@ const UserActivityTracker = forwardRef((props, ref) => {
         zIndex: 1000,
       }}
     >
+      <div>User ID: {userId || 'N/A'}</div>
+      <div>Session ID: {sessionId || 'N/A'}</div>
+      <div>--- Behavioral Metrics ---</div>
       <div>🖱️ Clicks: {mouseClicks}</div>
       <div>🖱️ Moves: {mouseMoves}</div>
       <div>
@@ -131,7 +103,7 @@ const UserActivityTracker = forwardRef((props, ref) => {
       <div>
         📜 Scrolls - Up: {scrollCounts.up} | Down: {scrollCounts.down}
       </div>
-      <div>⏳ Went Idle: {idleEvents} times</div>
+      <div>⏳ Idle Events: {idleEvents} times</div>
     </div>
   );
 });

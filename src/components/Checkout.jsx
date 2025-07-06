@@ -1,4 +1,4 @@
-// Checkout.jsx
+// File: src/components/Checkout.jsx
 import {
   Box,
   Button,
@@ -14,64 +14,44 @@ import {
   FormControl,
   FormLabel,
 } from "@chakra-ui/react";
-import { useContext, useEffect, useRef } from "react";
+import { useContext } from "react"; // Removed useRef, useEffect, useState as they are no longer needed for S.I.F.E.R. data sending
 import { CartContext } from "../context/CartContext";
-import { TrackingContext } from "../context/TrackingContext";
-import { TrackerRefContext } from "../App"; // ✅ import the tracker ref
-import { sendBehavioralData } from "../api/behaviorApi";
+// Removed TrackingContext and TrackerRefContext imports as they are not directly used for S.I.F.E.R. data sending here
+// Removed direct import of sendBehavioralData
 
 const Checkout = () => {
   const { cartItems } = useContext(CartContext);
-  const { sessionId } = useContext(TrackingContext);
-  const trackerRef = useContext(TrackerRefContext); // ✅ live ref to tracker
   const toast = useToast();
-  const hasSent = useRef(false); // ✅ prevent resending
-
-  useEffect(() => {
-    if (!trackerRef?.current || hasSent.current || !sessionId) return;
-
-    const send = async () => {
-      const behavior = trackerRef.current.getBehaviorData?.();
-      if (!behavior) return;
-
-      behavior.session_id = sessionId;
-
-      try {
-        await sendBehavioralData(behavior);
-        hasSent.current = true;
-
-        toast({
-          title: "Behavioral data sent",
-          status: "success",
-          duration: 2000,
-          isClosable: true,
-        });
-      } catch (err) {
-        toast({
-          title: "Error sending behavioral data",
-          description: err.message,
-          status: "error",
-          duration: 3000,
-          isClosable: true,
-        });
-      }
-    };
-
-    send();
-  }, [trackerRef, sessionId, toast]);
 
   const calculateTotal = () => {
     return cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = () => { // No longer async, as S.I.F.E.R. calls are gone
+    if (cartItems.length === 0) {
+      toast({
+        title: "Cart is Empty",
+        description: "Please add items to your cart before placing an order.",
+        status: "warning",
+        duration: 3000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    // This is where you'd typically integrate with your actual order processing backend
+    // For S.I.F.E.R., the data was already sent when the user clicked "Checkout" from the cart.
+
     toast({
       title: "Order Placed",
-      description: "Checkout complete.",
+      description: "Checkout complete.", // S.I.F.E.R. data was logged earlier.
       status: "success",
       duration: 3000,
       isClosable: true,
     });
+
+    // Optional: Clear cart after successful order
+    // clearCart(); // Assuming you have a clearCart function in CartContext
   };
 
   return (

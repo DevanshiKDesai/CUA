@@ -8,15 +8,17 @@ import {
   Text,
   VStack,
   Divider,
-  useToast // Import useToast for notifications
+  useToast, // Import useToast for notifications
+  Spinner // Import Spinner for loading state
 } from "@chakra-ui/react";
-import { Link as ReactRouterLink } from 'react-router-dom';
+import { Link as ReactRouterLink, useNavigate } from 'react-router-dom'; // Import useNavigate
 import { Link as ChakraLink } from '@chakra-ui/react';
-import { useContext, useState, useEffect } from "react"; // Import useState and useEffect
+import { useContext, useState, useEffect, useRef } from "react"; // Import useRef
 
 import { CiHeart } from "react-icons/ci";
 import { GoPlus, GoDash } from "react-icons/go";
 import { AuthContext } from "../AuthContext/AuthProvider"; // Adjust path if needed
+import { TrackerRefContext } from "../App"; // Import the TrackerRefContext
 
 // Helper function to format currency
 const formatCurrency = (amount) => {
@@ -25,27 +27,38 @@ const formatCurrency = (amount) => {
 
 export const Cart = () => {
   const toast = useToast(); // Initialize useToast
+  const navigate = useNavigate(); // Initialize useNavigate
 
   const {
-    authState,             // Used for checkout button login check
-    cartItems,             // The array of products in the cart
-    cartCount,             // Total number of items (sum of quantities)
-    updateQuantity,        // Function to change quantity
-    removeItem,            // Function to remove an item
-    addToCart,             // Function to add a product (used for recommended items)
-    subtotal,              // Pre-calculated subtotal
-    shipping,              // Pre-calculated shipping cost
-    taxes,                 // Pre-calculated taxes
-    savings,               // Pre-calculated savings
-    estimatedTotal,        // Pre-calculated total
-    clearCart,             // Function to clear the entire cart (now correctly implemented in AuthProvider)
-    allAvailableProducts,  // Access to all products for recommendations
+    authState,
+    cartItems,
+    cartCount,
+    updateQuantity,
+    removeItem,
+    addToCart,
+    subtotal,
+    shipping,
+    taxes,
+    savings,
+    estimatedTotal,
+    clearCart,
+    allAvailableProducts,
   } = useContext(AuthContext);
 
-  // Add this console log for debugging the auth state
-  console.log("Cart Component: authState.isAuth =", authState?.isAuth);
-  console.log("Cart Component: Will attempt to go to =", authState?.isAuth ? "/product/checkout" : "/account/login");
+  const trackerRef = useContext(TrackerRefContext); // Get the tracker ref
+  const [isSubmittingSiferData, setIsSubmittingSiferData] = useState(false);
+  const [isTrackerReady, setIsTrackerReady] = useState(false); // State to track if trackerRef is ready
 
+  // Effect to monitor trackerRef.current and set isTrackerReady
+  useEffect(() => {
+    if (trackerRef.current && trackerRef.current.triggerSiferDataSubmission) {
+      console.log("Cart: UserActivityTracker ref is ready.");
+      setIsTrackerReady(true);
+    } else {
+      console.log("Cart: UserActivityTracker ref not yet ready.");
+      setIsTrackerReady(false);
+    }
+  }, [trackerRef.current]); // Dependency on the current value of the ref
 
   // State for dynamic estimated delivery date
   const [estimatedDeliveryDate, setEstimatedDeliveryDate] = useState("");
@@ -68,24 +81,16 @@ export const Cart = () => {
 
   // Effect to generate dynamic recommended products based on cart items
   useEffect(() => {
-    // Extract unique categories from items currently in the cart
     const cartCategories = [...new Set(cartItems.map(item => item.category))];
-
     let newRecommendations = [];
-    const maxRecommendations = 3; // CHANGED: Limit the number of recommendations to 3
+    const maxRecommendations = 3;
 
-    // Prioritize recommendations based on cart categories
     if (cartCategories.length > 0) {
-      // Filter all available products to find those that:
-      // 1. Are in one of the cart categories
-      // 2. Are NOT already in the cart
       const potentialRecommendations = allAvailableProducts.filter(product =>
         cartCategories.includes(product.category) &&
         !cartItems.some(cartItem => cartItem.id === product.id)
       );
 
-      // Randomly select up to maxRecommendations from the potential list
-      // Use a temporary array to pick items without modifying the original
       let tempPotential = [...potentialRecommendations];
       while (newRecommendations.length < maxRecommendations && tempPotential.length > 0) {
         const randomIndex = Math.floor(Math.random() * tempPotential.length);
@@ -93,13 +98,10 @@ export const Cart = () => {
       }
     }
 
-    // If not enough category-based recommendations, or cart is empty,
-    // fill with general popular/sponsored items from the initial `allAvailableProducts` list.
-    // Ensure we don't add duplicates already picked.
     if (newRecommendations.length < maxRecommendations) {
       const generalRecommendations = allAvailableProducts.filter(product =>
-        !newRecommendations.some(rec => rec.id === product.id) && // Don't add if already in newRecommendations
-        !cartItems.some(cartItem => cartItem.id === product.id) // Don't add if already in cart
+        !newRecommendations.some(rec => rec.id === product.id) &&
+        !cartItems.some(cartItem => cartItem.id === product.id)
       );
 
       let tempGeneral = [...generalRecommendations];
@@ -110,19 +112,18 @@ export const Cart = () => {
     }
 
     setDynamicRecommendedProducts(newRecommendations);
-  }, [cartItems, allAvailableProducts]); // Re-run when cartItems or allAvailableProducts change
+  }, [cartItems, allAvailableProducts]);
 
-  // Function to handle clearing the cart
   const handleClearCart = () => {
     if (cartItems.length > 0) {
-      clearCart(); // Call the clearCart function from AuthContext
+      clearCart();
       toast({
         title: "Cart cleared.",
         description: "All items have been removed from your cart.",
         status: "info",
         duration: 3000,
         isClosable: true,
-        position: "top", // Position the clear cart toast at the top
+        position: "top",
       });
     } else {
       toast({
@@ -134,6 +135,76 @@ export const Cart = () => {
       });
     }
   };
+
+  // ✅ New function to handle the "Continue to checkout" button click
+  const handleContinueToCheckout = async () => {
+    console.log("Cart: Continue to checkout button clicked.");
+
+    if (cartItems.length === 0) {
+      toast({
+        title: "Cart is Empty",
+        description: "Please add items to your cart before checking out.",
+        status: "warning",
+        duration: 3000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    // Check if the tracker is ready before attempting to call its method
+    if (!isTrackerReady) {
+      toast({
+        title: "System Not Ready",
+        description: "Tracking system is still initializing. Please wait a moment and try again.",
+        status: "info",
+        duration: 3000,
+        isClosable: true,
+      });
+      console.error("Cart: UserActivityTracker is not ready.");
+      return;
+    }
+
+    setIsSubmittingSiferData(true); // Start loading state
+
+    // Prepare purchase details from cart items
+    const totalPurchaseAmount = estimatedTotal; // Use estimatedTotal from context
+    const purchaseDetails = {
+      average_purchase_value: totalPurchaseAmount, 
+      purchase_frequency: 1.0, // This would be updated over time in a real system
+      last_purchase_amount: totalPurchaseAmount,
+    };
+
+    try {
+      // Call the triggerSiferDataSubmission method exposed by UserActivityTracker
+      console.log("Cart: Calling triggerSiferDataSubmission on UserActivityTracker.");
+      await trackerRef.current.triggerSiferDataSubmission(purchaseDetails);
+
+      toast({
+        title: "S.I.F.E.R. Data Logged",
+        description: "Proceeding to checkout.",
+        status: "success",
+        duration: 2000,
+        isClosable: true,
+      });
+
+      // Navigate after successful data submission
+      const redirectTo = authState?.isAuth ? "/product/checkout" : "/account/login";
+      navigate(redirectTo);
+
+    } catch (error) {
+      console.error("Error during S.I.F.E.R. data submission from Cart:", error);
+      toast({
+        title: "Checkout Failed",
+        description: "There was an error logging data. Please try again.",
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setIsSubmittingSiferData(false); // End loading state
+    }
+  };
+
 
   return (
     <HStack
@@ -158,7 +229,7 @@ export const Cart = () => {
               </Text>
             </Flex>
             {/* Clear Cart Button */}
-            {cartItems.length > 0 && ( // Only show if cart is not empty
+            {cartItems.length > 0 && (
               <Button
                 variant="outline"
                 colorScheme="red"
@@ -188,7 +259,7 @@ export const Cart = () => {
                   <Flex alignItems="center">
                     <Image src="https://i5.walmartimages.com/dfw/63fd9f59-1b5e/5452ae02-a31f-4ef1-9a45-62ac0b06c13b/v1/mci-shipping.svg" alt="Shipping icon" width="24px" mr={3} />
                     <Box fontSize={{ base: "md", md: "lg" }} className="roboto-bold">
-                      Shipping, arrives by {estimatedDeliveryDate} <br />{" "} {/* Dynamic date */}
+                      Shipping, arrives by {estimatedDeliveryDate} <br />{" "}
                       <ChakraLink as={ReactRouterLink} to="/address-change" textDecoration="underline" _hover={{ color: "blue.700" }}>
                         95829
                       </ChakraLink>
@@ -205,9 +276,8 @@ export const Cart = () => {
                     objectFit="contain"
                     mr={{ base: 0, sm: 4 }}
                     mb={{ base: 4, sm: 0 }}
-                    // Add onerror to display placeholder if image fails to load
                     onError={(e) => {
-                      e.target.onerror = null; // Prevent infinite loop if placeholder also fails
+                      e.target.onerror = null;
                       e.target.src = `https://placehold.co/150x150/EEEEEE/AAAAAA?text=Image+Not+Found`;
                     }}
                   />
@@ -289,7 +359,7 @@ export const Cart = () => {
                   borderRadius={8}
                   p={3}
                   width={{ base: "45%", md: "200px" }}
-                  maxWidth="200px" // Ensure consistent sizing
+                  maxWidth="200px"
                   alignItems="center"
                   textAlign="center"
                 >
@@ -302,14 +372,12 @@ export const Cart = () => {
                     boxSize="100px"
                     objectFit="contain"
                     mb={2}
-                    // Add onerror to display placeholder if image fails to load
                     onError={(e) => {
-                      e.target.onerror = null; // Prevent infinite loop if placeholder also fails
+                      e.target.onerror = null;
                       e.target.src = `https://placehold.co/100x100/EEEEEE/AAAAAA?text=Image+Not+Found`;
                     }}
                   />
                   {product.isSponsored && <Text fontSize="xs" color="gray.500" mb={1}>Sponsored</Text>}
-                  {/* Display product name for recommended items */}
                   <Text fontSize="sm" noOfLines={2} mb={1} px={1}>
                     {product.name}
                   </Text>
@@ -350,19 +418,16 @@ export const Cart = () => {
         p={6}
         borderRadius={8}
         boxShadow="md"
-        // Changed position from 'sticky' to 'fixed' to keep it visible during scroll.
-        // Adjusted 'right' to position it relative to the viewport.
         position={{ md: "fixed" }}
         top={{ md: "200px" }}
-        right={{ md: "40px" }} // Example: 40px from the right edge of the viewport
+        right={{ md: "40px" }}
         zIndex={1000}
-        // alignSelf is not applicable when position is fixed as it's removed from flow.
-        // alignSelf="flex-start"
       >
         <Box w="100%" display="block">
+          {/* This is the "Continue to checkout" button */}
           <Button
-            as={ReactRouterLink}
-            to={authState?.isAuth ? "/product/checkout" : "/account/login"}
+            // as={ReactRouterLink} // Removed as prop, will handle navigation programmatically
+            // to={authState?.isAuth ? "/product/checkout" : "/account/login"} // Removed 'to' prop
             w="100%"
             bg="#004F9A"
             borderRadius={20}
@@ -370,9 +435,16 @@ export const Cart = () => {
             _hover={{ bg: "#003a7a" }}
             textDecoration="none"
             _focus={{ boxShadow: "none" }}
-            isDisabled={cartItems.length === 0} // Disable checkout if cart is empty
+            isDisabled={cartItems.length === 0 || isSubmittingSiferData || !isTrackerReady} // Added S.I.F.E.R. specific disabled states
+            onClick={handleContinueToCheckout} // ✅ New onClick handler
           >
-            Continue to checkout
+            {isSubmittingSiferData ? ( // Show spinner when submitting S.I.F.E.R. data
+              <HStack>
+                <Spinner size="sm" /> <Text>Processing...</Text>
+              </HStack>
+            ) : (
+              "Continue to checkout"
+            )}
           </Button>
         </Box>
 
@@ -396,17 +468,14 @@ export const Cart = () => {
             <Text fontWeight="bold" color="green.600">-{formatCurrency(savings)}</Text>
           </Flex>
           <Flex justifyContent="space-between" alignItems="center">
-            {/* Conditional text for Shipping line */}
             <Text>
               Shipping
-              {subtotal > 0 && shipping > 0 && " (below $35.00 minimum)"} {/* Only show minimum text if subtotal is positive and shipping is charged */}
+              {subtotal > 0 && shipping > 0 && " (below $35.00 minimum)"}
             </Text>
-            {/* Display shipping cost only if subtotal > 0 and shipping > 0, otherwise "Free" */}
             <Text>{subtotal > 0 ? formatCurrency(shipping) : "Free"}</Text>
           </Flex>
           <Flex justifyContent="space-between" alignItems="center">
             <Text fontWeight="bold">Taxes</Text>
-            {/* Display taxes only if subtotal is greater than 0, else "Calculated at checkout" */}
             <Text>{subtotal > 0 ? formatCurrency(taxes) : "Calculated at checkout"}</Text>
           </Flex>
         </VStack>

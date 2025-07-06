@@ -1,0 +1,46 @@
+// File: src/api/userApi.js
+
+import axios from 'axios';
+
+// Create an Axios instance for user-related API calls
+const api = axios.create({
+    baseURL: 'http://127.0.0.1:8000', // IMPORTANT: Change this to your deployed backend URL if needed
+});
+
+/**
+ * Sends data to create a new user.
+ * Corresponds to POST /users/ on the backend.
+ * @param {object} userData - Object containing user's first_name, last_name, and email.
+ * @returns {Promise<object>} The created user data from the backend.
+ */
+export const createUser = async (userData) => {
+    try {
+        console.log('Attempting to create user with data:', userData);
+        const res = await api.post('/users/', userData); 
+        console.log('✅ User created successfully:', res.data);
+        return res.data;
+    } catch (err) {
+        console.error('❌ Error creating user:', err.response?.data || err.message);
+        throw err; // Re-throw for further handling in the calling component/logic
+    }
+};
+
+/**
+ * Fetches a user's details by their ID.
+ * Corresponds to GET /users/{user_id} on the backend.
+ * @param {number} userId - The ID of the user to fetch.
+ * @returns {Promise<object>} The user data from the backend.
+ */
+export const getUser = async (userId) => {
+    try {
+        console.log(`Attempting to fetch user with ID: ${userId}`);
+        const res = await api.get(`/users/${userId}`); 
+        console.log('✅ User fetched successfully:', res.data);
+        return res.data;
+    } catch (err) {
+        console.error(`❌ Error fetching user with ID ${userId}:`, err.response?.data || err.message);
+        throw err;
+    }
+};
+
+// You might add more user-related functions here (e.g., updateUser, deleteUser)
