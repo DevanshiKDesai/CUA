@@ -18,15 +18,17 @@ export const TrackingContext = createContext({
   getBehavioralMetrics: () => ({}),
 });
 
-// Constants for idle detection (from UserActivityTracker)
+// Constants for idle detection
 const IDLE_TIMEOUT_MS = 30000; // 30 seconds
 
 // Context Provider component
-export const TrackingContextProvider = ({ children, initialUserId }) => {
-  const [userId, setUserId] = useState(initialUserId); // Will be set by App.jsx
-  const [sessionId, setSessionId] = useState(null); // Initialize as null
+export const TrackingContextProvider = ({ children, initialUserId, authenticatedUser }) => {
+  // userId state will dynamically change based on authenticatedUser.
+  // Initialize with initialUserId, and let the useEffect update it if authenticatedUser is present.
+  const [userId, setUserId] = useState(initialUserId); 
+  const [sessionId, setSessionId] = useState(null); 
 
-  // Behavioral Metrics State (consolidated from UserActivityTracker)
+  // Behavioral Metrics State
   const [mouseClicks, setMouseClicks] = useState(0);
   const [mouseMoves, setMouseMoves] = useState(0);
   const [keyCounts, setKeyCounts] = useState({
@@ -41,15 +43,15 @@ export const TrackingContextProvider = ({ children, initialUserId }) => {
   const lastScrollTop = useRef(window.scrollY);
   const startTimeRef = useRef(performance.now()); // To track total session time
 
-  // Reset idle timer (from UserActivityTracker)
+  // Reset idle timer
   const resetIdleTimer = useCallback(() => {
     clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => {
       setIdleEvents(prev => prev + 1);
     }, IDLE_TIMEOUT_MS);
-  }, []); // No dependencies, so this function reference is stable
+  }, []);
 
-  // Event Handlers (consolidated from UserActivityTracker)
+  // Event Handlers
   const handleClick = useCallback(() => {
     setMouseClicks(prev => prev + 1);
     resetIdleTimer();
@@ -61,7 +63,6 @@ export const TrackingContextProvider = ({ children, initialUserId }) => {
   }, [resetIdleTimer]);
 
   const handleKeyDown = useCallback((e) => {
-    // Use functional update for setKeyCounts to avoid 'keyCounts' in useCallback dependency
     setKeyCounts(prev => {
       if (Object.prototype.hasOwnProperty.call(prev, e.key)) {
         return {
@@ -69,10 +70,10 @@ export const TrackingContextProvider = ({ children, initialUserId }) => {
           [e.key]: prev[e.key] + 1,
         };
       }
-      return prev; // Return previous state if key not tracked
+      return prev;
     });
     resetIdleTimer();
-  }, [resetIdleTimer]); // Only resetIdleTimer as dependency, which is stable
+  }, [resetIdleTimer]);
 
   const handleScroll = useCallback(() => {
     const currentScrollTop = window.scrollY;
@@ -86,55 +87,72 @@ export const TrackingContextProvider = ({ children, initialUserId }) => {
     resetIdleTimer();
   }, [resetIdleTimer]);
 
+  // CRUCIAL CHANGE: useEffect to update userId whenever authenticatedUser or initialUserId changes
+  useEffect(() => {
+    console.log("TrackingContext: userId update effect triggered.");
+    console.log("TrackingContext: authenticatedUser prop:", authenticatedUser);
+    console.log("TrackingContext: initialUserId prop:", initialUserId);
+
+    if (authenticatedUser && authenticatedUser.user_id) {
+      // If a user is authenticated, use their actual user_id for tracking
+      setUserId(authenticatedUser.user_id);
+      console.log("TrackingContext: Updated userId state to authenticated user's ID:", authenticatedUser.user_id);
+    } else {
+      // If no user is authenticated, use the initial S.I.F.E.R. user ID
+      setUserId(initialUserId);
+      console.log("TrackingContext: Reverted userId state to initial S.I.F.E.R. ID:", initialUserId);
+    }
+  }, [authenticatedUser, initialUserId]); // Re-run when authenticatedUser or initialUserId changes
+
   // Effect for creating session (runs ONLY once when userId becomes available and sessionId is null)
   useEffect(() => {
-    // If initialUserId changes (e.g., App.jsx sets it) AND we don't have a sessionId yet
     if (userId && !sessionId) { 
       const createBackendSession = async () => {
         try {
-          console.log(`Attempting to create session for user ID: ${userId}`);
-          // Correctly send user_id as per the backend /sessions/ endpoint
+          console.log(`TrackingContext: Attempting to create session for user ID: ${userId}`);
           const session = await createSession({ user_id: userId }); 
           setSessionId(session.session_id);
-          console.log("✅ Session created in backend:", session.session_id);
+          console.log("✅ TrackingContext: Session created in backend:", session.session_id);
         } catch (error) {
-          console.error("❌ Failed to register session in backend:", error);
-          // Handle error, e.g., show a message to the user
+          console.error("❌ TrackingContext: Failed to register session in backend:", error);
         }
       };
       createBackendSession();
+    } else if (userId && sessionId) {
+        console.log(`TrackingContext: Session already exists for userId ${userId}, sessionId ${sessionId}. Not creating new session.`);
+    } else if (!userId) {
+        console.log("TrackingContext: userId is not available yet for session creation.");
     }
-  }, [userId, sessionId]); // Dependencies: userId (when it first becomes non-null), sessionId (to prevent re-running)
+  }, [userId, sessionId]); // Depend on userId (which now updates from authenticatedUser)
 
-  // Effect for setting up and cleaning up event listeners (runs once when handlers are stable AND sessionId is available)
+  // Effect for setting up and cleaning up event listeners
   useEffect(() => {
-    // Attach listeners only if sessionId is available (meaning session was created)
     if (sessionId) {
+      console.log("TrackingContext: Setting up event listeners for session:", sessionId);
       window.addEventListener("click", handleClick);
       window.addEventListener("mousemove", handleMouseMove);
       window.addEventListener("keydown", handleKeyDown);
       window.addEventListener("scroll", handleScroll);
 
-      // Start the initial idle timer
       resetIdleTimer();
 
-      // Cleanup function
       return () => {
+        console.log("TrackingContext: Cleaning up event listeners for session:", sessionId);
         window.removeEventListener("click", handleClick);
         window.removeEventListener("mousemove", handleMouseMove);
         window.removeEventListener("keydown", handleKeyDown);
         window.removeEventListener("scroll", handleScroll);
-        clearTimeout(idleTimer.current); // Clear idle timer on unmount
+        clearTimeout(idleTimer.current);
       };
     }
-  }, [sessionId, handleClick, handleMouseMove, handleKeyDown, handleScroll, resetIdleTimer]); // Dependencies are stable callbacks and sessionId
+  }, [sessionId, handleClick, handleMouseMove, handleKeyDown, handleScroll, resetIdleTimer]);
 
   // Method to get all current behavioral metrics (exposed via context)
   const getBehavioralMetrics = useCallback(() => {
     const totalSessionTime = Math.floor((performance.now() - startTimeRef.current) / 1000);
     return {
       keystroke_count: keyCounts.ArrowUp + keyCounts.ArrowDown + keyCounts.ArrowLeft + keyCounts.ArrowRight,
-      arrow_key_count: keyCounts.ArrowUp + keyCounts.ArrowDown + keyCounts.ArrowLeft + keyCounts.ArrowRight, // As per your backend schema
+      arrow_key_count: keyCounts.ArrowUp + keyCounts.ArrowDown + keyCounts.ArrowLeft + keyCounts.ArrowRight,
       mouse_click_count: mouseClicks,
       mouse_move_count: mouseMoves,
       scroll_up_count: scrollCounts.up,
@@ -147,15 +165,15 @@ export const TrackingContextProvider = ({ children, initialUserId }) => {
   const contextValue = {
     userId,
     sessionId,
-    // Expose raw states for debug UI in UserActivityTracker
     mouseClicks,
     mouseMoves,
     keyCounts,
     scrollCounts,
     idleEvents,
-    getBehavioralMetrics, // Expose the getter function
+    getBehavioralMetrics,
   };
 
+  console.log("TrackingContext: Current context value - userId:", userId, "sessionId:", sessionId);
   return (
     <TrackingContext.Provider value={contextValue}>
       {children}
@@ -163,8 +181,8 @@ export const TrackingContextProvider = ({ children, initialUserId }) => {
   );
 };
 
-// Prop type validation
 TrackingContextProvider.propTypes = {
   children: PropTypes.node.isRequired,
-  initialUserId: PropTypes.number, // Expect userId as a prop
+  initialUserId: PropTypes.number,
+  authenticatedUser: PropTypes.object, // New prop type for authenticated user object
 };

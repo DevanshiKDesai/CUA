@@ -1,95 +1,117 @@
+// File: src/form/Signin.jsx
+
 import {
   Box,
   FormControl,
   Image,
   Input,
   Text,
-  useToast, // Import useToast for notifications
-  FormErrorMessage, // Import FormErrorMessage for validation feedback
-  Button // Import Button component
+  useToast,
+  FormErrorMessage,
+  Button,
+  Spinner,
+  Flex
 } from "@chakra-ui/react";
 import React, { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../AuthContext/AuthProvider";
-import { Link as ReactRouterLink, useNavigate } from "react-router-dom";
-import { Link as ChakraLink } from "@chakra-ui/react";
+import { useNavigate } from "react-router-dom";
+
+import { getUserByEmail } from '../api/userApi'; // Import the API function to check email existence
 
 const Signin = () => {
-  // Destructure setEmail and setSign from AuthContext for Navbar visibility control
-  const { setEmail, setSign } = useContext(AuthContext);
-  const [email,setEm]=useState(""); // State for the email input field
-  const [emailError, setEmailError] = useState(""); // State for email validation error
-  const toast = useToast(); // Initialize useToast
-  const navigate = useNavigate(); // Initialize useNavigate
+  const { setEmail: setAuthContextEmail, setSign } = useContext(AuthContext); // Removed authState from destructuring
+  const [emailInput, setEmailInput] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const toast = useToast();
+  const navigate = useNavigate();
 
-  // useEffect to control the 'signin' state in AuthContext for Navbar visibility
   useEffect(() => {
-    setSign(true); // Set signin to true when Login component mounts (to hide Navbar)
+    setSign(true); // Indicate that a sign-in related component is active
 
-    // Cleanup function: Set signin back to false when Login component unmounts (to show Navbar again)
     return () => {
-      setSign(false);
+      setSign(false); // Clean up when component unmounts
     };
-  }, [setSign]); // Dependency array includes setSign
+  }, [setSign]);
 
-  function submitForm(){
-    // Reset previous error
-    setEmailError("");
+  // Removed the useEffect that was causing immediate redirect if authState.isAuth was true.
+  // The Signin page should now always render when navigated to.
 
-    let hasError = false;
+  async function handleSubmitEmail() {
+    setEmailError(""); // Clear previous errors
 
-    // Email format validation (basic regex for common email patterns)
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!email.trim()) { // Check if email is empty or just whitespace
+    if (!emailInput.trim()) {
       setEmailError("Email address is required.");
-      hasError = true;
-    } else if (!emailRegex.test(email)) { // Check if email matches regex pattern
-      setEmailError("Please enter a valid email address.");
-      hasError = true;
-    }
-
-    if (hasError) {
       toast({
-        title: "Invalid Information",
-        description: emailError || "Please enter a valid email address to continue.", // Show specific error or generic
+        title: "Validation Error",
+        description: "Please enter your email address.",
         status: "error",
         duration: 3000,
         isClosable: true,
         position: "top",
       });
-      return; // Stop the function if email is invalid
+      return;
     }
 
-    // If validation passes, proceed with original logic and conditional navigation
-    setEmail(email); // Set email in AuthContext
-    console.log("Submitted email:", email); // Log the email being set
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(emailInput)) {
+      setEmailError("Please enter a valid email address.");
+      toast({
+        title: "Invalid Information",
+        description: "Please enter a valid email address to continue.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+        position: "top",
+      });
+      return;
+    }
 
-    // --- CRITICAL LOGIC: Check if account exists in local storage ---
-    // The 'user-info' item is expected to be set when an account is created.
-    const storedUser = JSON.parse(localStorage.getItem("user-info"));
+    setIsLoading(true); // Start loading spinner
 
-    if (storedUser && storedUser.email === email) {
-      // If email matches a stored user, redirect to login page
+    try {
+      const user = await getUserByEmail(emailInput);
+      
+      // If user exists, navigate to login confirmation page
+      setAuthContextEmail(emailInput); // Set email in AuthContext for Login.jsx
       toast({
         title: "Account Found",
-        description: "Redirecting to login.",
+        description: `Welcome back, ${user.first_name || user.email}! Redirecting to login.`,
         status: "info",
         duration: 2000,
         isClosable: true,
         position: "top",
       });
-      navigate("/account/login");
-    } else {
-      // If no account found, redirect to create account page
-      toast({
-        title: "No Account Found",
-        description: "Redirecting to account creation.",
-        status: "info",
-        duration: 2000,
-        isClosable: true,
-        position: "top",
-      });
-      navigate("/account/create");
+      navigate("/account/login"); // Navigate to the dedicated login confirmation page
+
+    } catch (error) {
+      // If error is 404 (Not Found), then email does not exist, redirect to create account
+      if (error.response && error.response.status === 404) {
+        setAuthContextEmail(emailInput); // Set email in AuthContext for AccountCreateForm
+        toast({
+          title: "No Account Found",
+          description: "Redirecting to account creation.",
+          status: "info",
+          duration: 2000,
+          isClosable: true,
+          position: "top",
+        });
+        navigate("/account/create"); // Redirect to the create account form
+      } else {
+        // Handle other API errors
+        console.error("Error checking email existence:", error.response?.data || error.message);
+        toast({
+          title: "Error",
+          description: "Could not verify email. Please try again later.",
+          status: "error",
+          duration: 3000,
+          isClosable: true,
+          position: "top",
+        });
+      }
+    } finally {
+      setIsLoading(false); // Stop loading spinner
     }
   }
 
@@ -100,7 +122,7 @@ const Signin = () => {
       alignItems={"center"}
       mt={15}
     >
-      <Box display={"flex"} flexDirection={"column"} alignItems={"center"}>
+      <Box display={"flex"} flexDirection={"column"} alignItems={"center"} border="1px solid black" p={10} mt={10}>
         <Image src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png" alt="Walmart logo" />
         <Text textAlign={"center"} className="roboto-bold" fontSize={20}>
           Sign in or create your account
@@ -111,7 +133,7 @@ const Signin = () => {
         </Text>
         <br />
         <br />
-        <FormControl isInvalid={!!emailError}> {/* isInvalid prop to show error state */}
+        <FormControl isInvalid={!!emailError}>
           <label className="roboto-bold" fontSize={10}>
             Email Address
           </label>
@@ -121,18 +143,19 @@ const Signin = () => {
             w={400}
             h={20}
             onChange={(e)=>{
-              setEm(e.target.value);
-              setEmailError(""); // Clear error when typing
+              setEmailInput(e.target.value);
+              setEmailError(""); // Clear error on input change
             }}
-            value={email} // Controlled component
-            type="email" // Semantic type for email input
+            value={emailInput}
+            type="email"
+            placeholder="Enter your email address"
+            isDisabled={isLoading}
           />
-          {emailError && <FormErrorMessage>{emailError}</FormErrorMessage>} {/* Display error message */}
+          {emailError && <FormErrorMessage>{emailError}</FormErrorMessage>}
           <br />
           <br />
         </FormControl>
         <FormControl >
-          {/* Using Button component for semantic reasons and better styling control */}
           <Button
             w={400}
             type="submit"
@@ -140,12 +163,17 @@ const Signin = () => {
             borderRadius={20}
             color={"white"}
             cursor={"pointer"}
-            onClick={()=>{
-              submitForm(); // Call submitForm
-            }}
+            onClick={handleSubmitEmail}
             _hover={{ bg: "#003F80" }}
+            isDisabled={isLoading}
           >
-            Continue
+            {isLoading ? (
+              <Flex align="center" justify="center">
+                <Spinner size="sm" mr={2} /> Checking...
+              </Flex>
+            ) : (
+              "Continue"
+            )}
           </Button>
         </FormControl>
 

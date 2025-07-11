@@ -9,35 +9,33 @@ import { AuthContext, AuthProvider } from "./AuthContext/AuthProvider";
 import { Footer } from "./components/Footer";
 import UserActivityTracker from "./components/UserActivityTracker";
 
-// ✅ Context Providers
+// Context Providers
 import { CartProvider } from "./context/CartContext";
-import { TrackingContextProvider } from "./context/TrackingContext"; // Import TrackingContextProvider
+import { TrackingContextProvider } from "./context/TrackingContext"; 
 
-// ✅ Tracker ref context
+// Tracker ref context (for UserActivityTracker imperative handle)
 import { createContext } from "react";
 
 // Export so Checkout and others can consume the ref
 export const TrackerRefContext = createContext(null);
 
-// ✅ Import new API functions
+// Import new API functions
 import { createUser } from './api/userApi';
 
-// Extracted component to access AuthContext
-const AppContent = ({ initialAppUserId }) => { // Receive initialAppUserId as prop
-  const { signin, cart } = useContext(AuthContext);
+// Extracted component to access AuthContext and render main app content
+const AppContent = () => { 
+  const { signin, cart } = useContext(AuthContext); 
 
-  const trackerRef = useRef(); // Needed to call handleCheckout later
+  const trackerRef = useRef(); 
 
   const NAVBAR_HEIGHT_PX = "70px";
-
-  // This component now simply uses the initialAppUserId passed down
-  // The user creation/loading logic is now fully in the App component below.
 
   return (
     <TrackerRefContext.Provider value={trackerRef}>
       {/* UserActivityTracker is global, exposes handleCheckout via ref */}
       <UserActivityTracker ref={trackerRef} />
 
+      {/* Conditional rendering for Navbar and Panel based on signin state */}
       {!signin && (
         <>
           <Navbar />
@@ -45,6 +43,7 @@ const AppContent = ({ initialAppUserId }) => { // Receive initialAppUserId as pr
         </>
       )}
 
+      {/* Main content area, with padding to avoid overlap with Navbar */}
       <Box pt={signin ? "0" : NAVBAR_HEIGHT_PX}>
         <Allroutes />
       </Box>
@@ -55,51 +54,50 @@ const AppContent = ({ initialAppUserId }) => { // Receive initialAppUserId as pr
 };
 
 function App() {
-  const [appUserId, setAppUserId] = useState(null); // State to hold the user ID for the entire app
-  const [isLoading, setIsLoading] = useState(true); // New loading state
-  const [error, setError] = useState(null); // New error state
+  const [appUserId, setAppUserId] = useState(null); // S.I.F.E.R. tracking user ID
+  const [isLoading, setIsLoading] = useState(true); // Loading state for initial setup
+  const [error, setError] = useState(null); // Error state for initial setup
 
   useEffect(() => {
     const setupUser = async () => {
       setIsLoading(true);
       setError(null);
-      let userIdFromStorage = localStorage.getItem('sifer_user_id'); // Try to get user ID from local storage
+      let userIdFromStorage = localStorage.getItem('sifer_user_id'); 
 
       try {
-        // --- Step 1: Ensure User Exists ---
+        // --- Step 1: Ensure a S.I.F.E.R. User ID Exists ---
+        // This part ensures a unique user_id for S.I.F.E.R. tracking always exists in localStorage.
+        // It does NOT automatically log the user into the application's UI.
         if (!userIdFromStorage) {
-          // If no user ID in local storage, create a new user
-          console.log("No existing user ID found. Creating a new user...");
-          // For the pilot, use a placeholder email. In a real app, this would come from a signup form.
-          const newUserEmail = `user_${Date.now()}@sifer.com`;
+          console.log("App: No existing S.I.F.E.R. user ID found. Creating a new user for tracking...");
+          const newUserEmail = `sifer_user_${Date.now()}@sifer.com`; // Unique email for tracking user
           const newUserData = {
-            first_name: "Sifer", // Placeholder
-            last_name: "User",   // Placeholder
+            first_name: "Sifer", 
+            last_name: "Tracker",   
             email: newUserEmail
           };
           const createdUser = await createUser(newUserData);
-          userIdFromStorage = createdUser.user_id;
-          localStorage.setItem('sifer_user_id', userIdFromStorage); // Store for future visits
-          console.log("New user created in DB, ID:", userIdFromStorage);
+          userIdFromStorage = createdUser.user_id.toString(); // Store as string
+          localStorage.setItem('sifer_user_id', userIdFromStorage); 
+          console.log("App: New S.I.F.E.R. user created in DB for tracking, ID:", userIdFromStorage);
         } else {
-          console.log("Existing user ID found:", userIdFromStorage);
-          // Optional: You could fetch the user details here to confirm existence
-          // await getUser(parseInt(userIdFromStorage, 10)); // If you want to validate the ID
+          console.log("App: Existing S.I.F.E.R. user ID found for tracking:", userIdFromStorage);
         }
         
-        setAppUserId(parseInt(userIdFromStorage, 10)); // Set the userId in App component state
+        setAppUserId(parseInt(userIdFromStorage, 10)); // Convert to number for state
 
       } catch (err) {
-        console.error("Failed to set up user:", err);
-        setError("Failed to initialize user. Please try again.");
+        console.error("App: Failed to set up S.I.F.E.R. user:", err);
+        setError("Failed to initialize S.I.F.E.R. user. Please ensure backend is running.");
       } finally {
         setIsLoading(false);
       }
     };
 
     setupUser();
-  }, []); // Empty dependency array means this runs once on mount
+  }, []); 
 
+  // Display loading spinner while S.I.F.E.R. user is being set up
   if (isLoading) {
     return (
       <ChakraProvider>
@@ -111,6 +109,7 @@ function App() {
     );
   }
 
+  // Display error message if S.I.F.E.R. user setup failed
   if (error) {
     return (
       <ChakraProvider>
@@ -123,14 +122,23 @@ function App() {
     );
   }
 
+  // Render the main application once S.I.F.E.R. user is ready
+  console.log("App: Rendering with initialAppUserId:", appUserId);
   return (
     <ChakraProvider>
       <AuthProvider>
         <CartProvider>
-          {/* TrackingContextProvider now receives the userId as a prop */}
-          <TrackingContextProvider initialUserId={appUserId}> 
-            <AppContent />
-          </TrackingContextProvider>
+          {/* Use AuthContext.Consumer to get authState and pass authenticatedUser to TrackingContextProvider */}
+          <AuthContext.Consumer>
+            {({ authState }) => {
+              console.log("App: AuthContext.Consumer providing authState.user:", authState.user);
+              return (
+                <TrackingContextProvider initialUserId={appUserId} authenticatedUser={authState.user}> 
+                  <AppContent /> 
+                </TrackingContextProvider>
+              );
+            }}
+          </AuthContext.Consumer>
         </CartProvider>
       </AuthProvider>
     </ChakraProvider>

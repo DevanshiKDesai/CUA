@@ -1,3 +1,5 @@
+// File: src/form/Login.jsx
+
 import {
   Box,
   Button,
@@ -5,112 +7,125 @@ import {
   FormControl,
   Image,
   Input,
-  InputGroup,
-  InputRightElement,
   Text,
-  HStack, // Import HStack for horizontal alignment
-  FormErrorMessage, // Import FormErrorMessage for validation feedback
-  useToast, // Import useToast for notifications
+  HStack,
+  FormErrorMessage,
+  useToast,
+  Spinner,
+  Flex
 } from "@chakra-ui/react";
-import React, { useContext, useState, useEffect } from "react"; // Added useEffect
+import React, { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../AuthContext/AuthProvider";
-import {
-  Link as ReactRouterLink,
-  useNavigate,
-} from "react-router-dom";
-import { Link as ChakraLink } from "@chakra-ui/react";
+import { useNavigate } from "react-router-dom";
 
 const Login = () => {
   const navigate = useNavigate();
-  const [show, setShow] = React.useState(false);
-  const handleClick = () => setShow(!show);
-  // Re-added setSign for correct Navbar visibility control
-  const { auth, email, setName, setAuth, setSign } = useContext(AuthContext);
-  const [password, setPassWord] = useState("");
-  const [localEmail, setLocalEmail] = useState("");
+  
+  const { authState, login, setSign, email: authContextEmail } = useContext(AuthContext); 
+  
+  const [isLoading, setIsLoading] = useState(false);
 
-  // State for validation errors
-  const [emailError, setEmailError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
+  const toast = useToast();
 
-  const toast = useToast(); // Initialize useToast
-
-  // useEffect to control the 'signin' state in AuthContext for Navbar visibility
   useEffect(() => {
-    setSign(true); // Set signin to true when Login component mounts (to hide Navbar)
+    setSign(true); // Indicate that a sign-in related component is active
 
-    // Cleanup function: Set signin back to false when Login component unmounts (to show Navbar again)
     return () => {
-      setSign(false);
+      setSign(false); // Clean up when component unmounts
     };
-  }, [setSign]); // Dependency array includes setSign
+  }, [setSign]);
 
-  function formSubmit() {
-    // Reset previous errors
-    setEmailError("");
-    setPasswordError("");
-
-    let hasError = false;
-
-    // Validate Email
-    if (!localEmail.trim()) { // .trim() removes whitespace
-      setEmailError("Email is required.");
-      hasError = true;
+  // Redirect to home if already authenticated (e.g., user navigates directly to /account/login while logged in)
+  useEffect(() => {
+    if (authState.isAuth) { 
+      console.log("Login: Already authenticated, navigating to home page.");
+      navigate("/");
     }
+  }, [authState.isAuth, navigate]);
 
-    // Validate Password
-    if (!password.trim()) {
-      setPasswordError("Password is required.");
-      hasError = true;
+  // If email is not set in context (e.g., direct navigation to /account/login), redirect to sign-up to get email
+  useEffect(() => {
+    if (!authContextEmail) {
+      console.warn("Login: No email in context, redirecting to initial signin.");
+      navigate("/account/signUp"); 
     }
+  }, [authContextEmail, navigate]);
 
-    if (hasError) {
+
+  async function handleSignInConfirm() {
+    console.log("Login: handleSignInConfirm initiated.");
+    
+    if (!authContextEmail) {
       toast({
-        title: "Missing Information",
-        description: "Please fill in all required fields.",
+        title: "Error",
+        description: "Email not provided. Please go back and enter your email.",
         status: "error",
         duration: 3000,
         isClosable: true,
         position: "top",
       });
-      return; // Stop form submission if there are errors
+      console.error("Login: Email missing from context.");
+      return;
     }
 
-    // If no validation errors, proceed with login logic
-    const storedUser = JSON.parse(localStorage.getItem("user-info")) || {};
-    const storedPassword = JSON.parse(localStorage.getItem("user-passowrd")) || {};
-    const storedName = JSON.parse(localStorage.getItem("name")) || {};
-    const storedEmail = storedUser.email;
+    setIsLoading(true); // Start loading spinner
+    console.log("Login: Loading state set to true. Attempting login confirmation.");
 
-    if (storedEmail === localEmail && storedPassword.password === password) {
-      setAuth();
-      setName(storedName.n);
-      setShow(false);
-      navigate("/");
-      toast({
-        title: "Login Successful",
-        description: "Welcome back!",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-        position: "top",
-      });
-    } else {
-        console.log("Invalid credentials or user not found in local storage.");
+    try {
+      const loginResult = await login(authContextEmail); 
+      
+      if (loginResult.success) {
+        console.log("Login: AuthProvider login successful.");
+        toast({
+          title: "Login Successful",
+          description: `Welcome back, ${loginResult.user.first_name || authContextEmail}!`,
+          status: "success",
+          duration: 3000,
+          isClosable: true,
+          position: "top",
+        });
+        // No explicit navigate here, as authState.isAuth change will trigger the useEffect above
+      } else {
+        console.log("Login: AuthProvider login failed:", loginResult.message);
         toast({
           title: "Login Failed",
-          description: "Invalid email or password. Please try again.",
+          description: loginResult.message || "Failed to log in. Please try again.",
           status: "error",
           duration: 3000,
           isClosable: true,
           position: "top",
         });
+      }
+      
+    } catch (error) {
+      console.error("Login: Error during login confirmation:", error.response?.data || error.message);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred during login. Please try again later.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+        position: "top",
+      });
+    } finally {
+      setIsLoading(false); // Stop loading spinner
+      console.log("Login: Loading state set to false.");
     }
   }
 
-  // If already authenticated, redirect to home page
-  if (auth) {
-    navigate("/");
+  // If user is already authenticated, return null to prevent rendering this form
+  if (authState.isAuth) {
+    return null; 
+  }
+
+  // If email is not in context, show a loading/redirect message
+  if (!authContextEmail) {
+    return (
+      <Flex height="100vh" alignItems="center" justifyContent="center" flexDirection="column">
+        <Spinner size="xl" color="blue.500" />
+        <Text mt={4} fontSize="lg">Redirecting...</Text>
+      </Flex>
+    );
   }
 
   return (
@@ -123,89 +138,51 @@ const Login = () => {
       <Box display={"flex"} flexDirection={"column"} alignItems={"center"} border="1px solid black" p={10} mt={10}>
         <Image src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png" alt="Walmart logo" />
         <Text textAlign={"center"} className="roboto-bold" fontSize={20}>
-          User Login
+          Welcome back!
+        </Text>
+        <Text textAlign={"center"} mt={5}>
+          Signing in as <u>{authContextEmail}</u>
         </Text>
 
         <br />
         <br />
-        <FormControl isInvalid={!!emailError}> {/* Add isInvalid prop based on error state */}
+        <FormControl>
           <label className="roboto-bold" fontSize={10}>
-            Email
+            Email address
           </label>
           <br />
 
-          <InputGroup size="md">
-            <Input
-              pr="4.5rem"
-              type="email"
-              border="1px solid black"
-              onChange={(e) => {
-                setLocalEmail(e.target.value);
-                setEmailError(""); // Clear error when typing
-              }}
-              value={localEmail}
-            />
-          </InputGroup>
-          {emailError && <FormErrorMessage>{emailError}</FormErrorMessage>} {/* Display error message */}
+          <Input
+            pr="4.5rem"
+            type="email"
+            border="1px solid black"
+            value={authContextEmail}
+            w={400}
+            isReadOnly
+            bg="gray.100"
+          />
           <br /><br />
         </FormControl>
 
-        <FormControl isInvalid={!!passwordError}> {/* Add isInvalid prop based on error state */}
-          <label className="roboto-bold" fontSize={10}>
-            Password
-          </label>
-          <br />
-          <InputGroup size="md">
-            <Input
-              pr="4.5rem"
-              type={show ? "text" : "password"}
-              border="1px solid black"
-              onChange={(e) => {
-                setPassWord(e.target.value);
-                setPasswordError(""); // Clear error when typing
-              }}
-              value={password}
-            />
-            <InputRightElement width="4.5rem">
-              <Button h="1.75rem" size="sm" onClick={handleClick} bg="white">
-                {show ? "Hide" : "Show"}
-              </Button>
-            </InputRightElement>
-          </InputGroup>
-          {passwordError && <FormErrorMessage>{passwordError}</FormErrorMessage>} {/* Display error message */}
-          <br />
-          <br />
-        </FormControl>
-
-        {/* Buttons wrapped in HStack for alignment */}
-        <HStack mt={10} spacing={2} justifyContent="center">
-          <Button
-            w={195}
+        <Button
+            w={400} 
             type="submit"
-            onClick={formSubmit}
+            onClick={handleSignInConfirm}
             bg="#004F9A"
             borderRadius={20}
             color={"white"}
             cursor={"pointer"}
             _hover={{ bg: "#003F80" }}
+            isDisabled={isLoading} 
           >
-            Login
+            {isLoading ? (
+              <Flex align="center" justify="center">
+                <Spinner size="sm" mr={2} /> Signing In...
+              </Flex>
+            ) : (
+              "Sign In" 
+            )}
           </Button>
-
-          <Button
-            w={195}
-            type="button"
-            bg="white"
-            borderRadius={20}
-            color={"black"}
-            cursor={"pointer"}
-            onClick={() => navigate("/account/create")}
-            border="1px solid black"
-            _hover={{ bg: "gray.100" }}
-          >
-            Create account
-          </Button>
-        </HStack>
 
         <br />
         <Checkbox

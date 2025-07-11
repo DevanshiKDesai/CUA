@@ -1,21 +1,19 @@
-# backend/app/routers/users.py (Revised)
+# backend/app/routers/users.py (Revised with get_user_by_email)
 
 from fastapi import APIRouter, HTTPException, status, Depends
 from sqlalchemy.orm import Session
-from app.database import SessionLocal # Assuming SessionLocal is defined here
+from app.database import SessionLocal
 from app.models import User
-from app.base_schemas import UserCreate, UserResponse # Assuming UserResponse is also in base_schemas
-from sqlalchemy.exc import IntegrityError
-from datetime import datetime # Import datetime for setting created_at
+from app.schemas.user import UserCreate, UserResponse # Assuming UserResponse is also in schemas
+from datetime import datetime
 
-router = APIRouter(tags=["Users"]) # Added tags for better OpenAPI documentation
+router = APIRouter(tags=["Users"])
 
 # Dependency to get a database session
-# This function will be called by FastAPI to provide a DB session to your route handlers.
 def get_db():
     db = SessionLocal()
     try:
-        yield db # 'yield' makes it a context manager, ensuring db.close() is called
+        yield db
     finally:
         db.close()
 
@@ -27,8 +25,15 @@ def create_user(user: UserCreate, db: Session = Depends(get_db)):
     Raises an HTTPException if a user with the provided email already exists.
     """
     try:
+        # Check if user with this email already exists
+        db_user = db.query(User).filter(User.email == user.email).first()
+        if db_user:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="User with this email already exists"
+            )
+
         # Create a new User instance from the Pydantic model data
-        # Use user.model_dump() for Pydantic v2, or user.dict() for Pydantic v1
         db_user = User(
             first_name=user.first_name,
             last_name=user.last_name,
@@ -37,23 +42,40 @@ def create_user(user: UserCreate, db: Session = Depends(get_db)):
         )
         
         db.add(db_user)
-        db.commit() # Commit the transaction to save the user to the database
-        db.refresh(db_user) # Refresh the instance to get the auto-generated user_id and created_at
+        db.commit()
+        db.refresh(db_user)
         
         return db_user
-    except IntegrityError:
-        # This error typically occurs if a unique constraint (like email) is violated
-        db.rollback() # Rollback the transaction in case of an error
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User with this email already exists"
-        )
+    except HTTPException:
+        raise # Re-raise HTTP exceptions (like 400 for duplicate email)
     except Exception as e:
-        # Catch any other unexpected errors
         db.rollback()
-        print(f"An unexpected error occurred: {e}") # Log the error for debugging
+        print(f"An unexpected error occurred during user creation: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Internal server error during user creation"
         )
+
+# ✅ NEW ENDPOINT: Get user by email
+@router.get("/users/by-email/{email}", response_model=UserResponse)
+def get_user_by_email(email: str, db: Session = Depends(get_db)):
+    """
+    Retrieves a user by their email address.
+    Returns 404 Not Found if no user with the given email exists.
+    """
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found with this email")
+    return user
+
+# You might still want the get_user_by_id endpoint if you use it elsewhere
+@router.get("/users/{user_id}", response_model=UserResponse)
+def get_user(user_id: int, db: Session = Depends(get_db)):
+    """
+    Retrieves a user by their user ID.
+    """
+    user = db.query(User).filter(User.user_id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return user
 

@@ -1,3 +1,5 @@
+// File: src/form/AccountCreateForm.jsx
+
 import {
   Box,
   Button,
@@ -8,8 +10,10 @@ import {
   InputGroup,
   InputRightElement,
   Text,
-  FormErrorMessage, // Import FormErrorMessage for validation feedback
-  useToast, // Import useToast for notifications
+  FormErrorMessage,
+  useToast,
+  Spinner,
+  Flex
 } from "@chakra-ui/react";
 import React, { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../AuthContext/AuthProvider";
@@ -17,42 +21,49 @@ import { Link as ReactRouterLink, useNavigate } from "react-router-dom";
 import { Link as ChakraLink } from "@chakra-ui/react";
 
 const AccountCreateForm = () => {
-  const [show, setShow] = React.useState(false);
-  const handleClick = () => setShow(!show);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  // Ensure 'email' is destructured here as it's needed for setName
-  const { email, setName, setSign } = useContext(AuthContext);
-  const [password, setPassword] = useState("");
+  const { email, register, setSign, authState } = useContext(AuthContext); // Added authState
+  const [isLoading, setIsLoading] = useState(false);
 
-  // State for validation errors
   const [firstNameError, setFirstNameError] = useState("");
   const [lastNameError, setLastNameError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
 
   const toast = useToast();
   const navigate = useNavigate();
 
-  // useEffect to control the 'signin' state in AuthContext for Navbar visibility
   useEffect(() => {
-    setSign(true); // Set signin to true when component mounts (to hide Navbar)
+    setSign(true); // Indicate that a sign-in related component is active
 
-    // Cleanup function: Set signin back to false when component unmounts (to show Navbar again)
     return () => {
-      setSign(false);
+      setSign(false); // Clean up when component unmounts
     };
-  }, [setSign]); // Dependency array includes setSign
+  }, [setSign]);
 
-  function formSubmit() {
-    // Reset previous errors
-    setFirstNameError("");
+  // Redirect to home if already authenticated
+  useEffect(() => {
+    if (authState.isAuth) {
+      console.log("AccountCreateForm: Already authenticated, navigating to home.");
+      navigate("/");
+    }
+  }, [authState.isAuth, navigate]);
+
+  // If email is not set in context, redirect to sign-up to get email
+  useEffect(() => {
+    if (!email) {
+      console.warn("AccountCreateForm: No email in context, redirecting to initial signin.");
+      navigate("/account/signUp");
+    }
+  }, [email, navigate]);
+
+
+  async function formSubmit() {
+    setFirstNameError(""); // Clear previous errors
     setLastNameError("");
-    setPasswordError("");
 
     let hasError = false;
     let toastDescription = "";
 
-    // Validate First name
     if (!firstName.trim()) {
       setFirstNameError("First name is required.");
       toastDescription = "First name is required.";
@@ -63,32 +74,13 @@ const AccountCreateForm = () => {
       hasError = true;
     }
 
-    // Validate Last name
     if (!lastName.trim()) {
       setLastNameError("Last name is required.");
-      if (!hasError) toastDescription = "Last name is required.";
+      if (!hasError) toastDescription = "Last name is required."; // Only set if no other error
       hasError = true;
     } else if (lastName.trim().length < 3) {
       setLastNameError("Last name must be at least 3 characters.");
-      if (!hasError) toastDescription = "Last name must be at least 3 characters.";
-      hasError = true;
-    }
-
-    // Validate Password
-    // Regex for at least 8 characters (alphanumeric) and at least one symbol
-    const passwordRegex = /^(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?])[0-9a-zA-Z!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]{8,}$/;
-
-    if (!password.trim()) {
-      setPasswordError("Password is required.");
-      if (!hasError) toastDescription = "Password is required.";
-      hasError = true;
-    } else if (password.length < 8) {
-      setPasswordError("Password must be at least 8 characters.");
-      if (!hasError) toastDescription = "Password must be at least 8 characters.";
-      hasError = true;
-    } else if (!passwordRegex.test(password)) {
-      setPasswordError("Password must contain at least one symbol.");
-      if (!hasError) toastDescription = "Password must contain at least one symbol.";
+      if (!hasError) toastDescription = "Last name must be at least 3 characters."; // Only set if no other error
       hasError = true;
     }
 
@@ -101,32 +93,67 @@ const AccountCreateForm = () => {
         isClosable: true,
         position: "top",
       });
-      return; // Stop form submission if there are errors
+      return;
     }
 
-    // If all validations pass, proceed with storing data and navigating
-    console.log("First Name:", firstName);
-    console.log("Last Name:", lastName);
+    setIsLoading(true); // Start loading spinner
 
-    // MODIFIED: Pass the 'email' from AuthContext as the third argument
-    // This ensures the correct email is stored with user-info in localStorage
-    setName(firstName + " " + lastName, password, email); // *** THIS IS THE CRITICAL CHANGE ***
+    try {
+      const result = await register(firstName, lastName, email);
 
-    toast({
-      title: "Account Created!",
-      description: "Redirecting to OTP verification.",
-      status: "success",
-      duration: 2000,
-      isClosable: true,
-      position: "top",
-    });
+      if (result.success) {
+        toast({
+          title: "Account Created!",
+          description: "Redirecting to home page.",
+          status: "success",
+          duration: 2000,
+          isClosable: true,
+          position: "top",
+        });
+        // No explicit navigate here, as authState.isAuth change will trigger the useEffect above
+      } else {
+        toast({
+          title: "Account Creation Failed",
+          description: result.message || "Failed to create account. Please try again.",
+          status: "error",
+          duration: 5000,
+          isClosable: true,
+          position: "top",
+        });
+      }
+    } catch (error) {
+      console.error("Account creation API call failed:", error);
+      toast({
+        title: "Account Creation Failed",
+        description: "An unexpected error occurred. Please try again.",
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+        position: "top",
+      });
+    } finally {
+      setIsLoading(false); // Stop loading spinner
+    }
+  }
 
-    navigate("/account/otp"); // Navigate to OTP page after successful submission
+  // If user is already authenticated, return null to prevent rendering this form
+  if (authState.isAuth) {
+    return null;
+  }
+
+  // If email is not in context, show a loading/redirect message
+  if (!email) {
+    return (
+      <Flex height="100vh" alignItems="center" justifyContent="center" flexDirection="column">
+        <Spinner size="xl" color="blue.500" />
+        <Text mt={4} fontSize="lg">Redirecting...</Text>
+      </Flex>
+    );
   }
 
   return (
     <Box display={"flex"} flexDirection={"column"} alignItems={"center"} mt={15}>
-      <Box display={"flex"} flexDirection={"column"} alignItems={"center"}>
+      <Box display={"flex"} flexDirection={"column"} alignItems={"center"} border="1px solid black" p={10} mt={10}>
         <Image src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png" alt="Walmart logo" />
         <Text textAlign={"center"} className="roboto-bold" fontSize={20}>
           Create your Walmart account
@@ -146,9 +173,9 @@ const AccountCreateForm = () => {
             w={400}
             onChange={(e) => {
               setFirstName(e.target.value);
-              setFirstNameError(""); // Clear error on change
+              setFirstNameError(""); // Clear error on input change
             }}
-            value={firstName} // Controlled component
+            value={firstName}
           />
           {firstNameError && <FormErrorMessage>{firstNameError}</FormErrorMessage>}
           <br /><br />
@@ -163,40 +190,13 @@ const AccountCreateForm = () => {
             border="1px solid black"
             w={400}
             onChange={(e) => {
-              setLastName(e.target.value); // Capture last name
-              setLastNameError(""); // Clear error on change
+              setLastName(e.target.value);
+              setLastNameError(""); // Clear error on input change
             }}
-            value={lastName} // Controlled component
+            value={lastName}
           />
           {lastNameError && <FormErrorMessage>{lastNameError}</FormErrorMessage>}
           <br /><br />
-        </FormControl>
-
-        <FormControl isInvalid={!!passwordError}>
-          <label className="roboto-bold" fontSize={10}>
-            Create Password
-          </label>
-          <br />
-          <InputGroup size='md'>
-            <Input
-              pr='4.5rem'
-              type={show ? 'text' : 'password'}
-              border="1px solid black"
-              onChange={(e) => {
-                setPassword(e.target.value); // Use setPassword
-                setPasswordError(""); // Clear error on change
-              }}
-              value={password} // Controlled component
-            />
-            <InputRightElement width='4.5rem'>
-              <Button h='1.75rem' size='sm' onClick={handleClick} bg="white">
-                {show ? 'Hide' : 'Show'}
-              </Button>
-            </InputRightElement>
-          </InputGroup>
-          {passwordError && <FormErrorMessage>{passwordError}</FormErrorMessage>}
-          <br />
-          <br />
         </FormControl>
 
         <Button
@@ -208,8 +208,15 @@ const AccountCreateForm = () => {
           cursor={"pointer"}
           onClick={formSubmit}
           _hover={{ bg: "#003F80" }}
+          isDisabled={isLoading}
         >
-          Create account
+          {isLoading ? (
+            <Flex align="center" justify="center">
+              <Spinner size="sm" mr={2} /> Creating account...
+            </Flex>
+          ) : (
+            "Create account"
+          )}
         </Button>
 
         <br /><br />

@@ -43,4 +43,21 @@ export const getUser = async (userId) => {
     }
 };
 
-// You might add more user-related functions here (e.g., updateUser, deleteUser)
+/**
+ * Fetches a user's details by their email address.
+ * Corresponds to GET /users/by-email/{email} on the backend.
+ * @param {string} email - The email address of the user to fetch.
+ * @returns {Promise<object>} The user data from the backend.
+ */
+export const getUserByEmail = async (email) => {
+    try {
+        console.log(`Attempting to fetch user by email: ${email}`);
+        const res = await api.get(`/users/by-email/${email}`); 
+        console.log('✅ User fetched by email successfully:', res.data);
+        return res.data;
+    } catch (err) {
+        console.error(`❌ Error fetching user by email ${email}:`, err.response?.data || err.message);
+        throw err;
+    }
+};
+
