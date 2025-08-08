@@ -26,3 +26,4 @@ class SessionResponse(SessionCreate):
         from_attributes = True is necessary for compatibility with SQLAlchemy ORM models.
         """
         from_attributes = True
+

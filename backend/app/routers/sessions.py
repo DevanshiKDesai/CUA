@@ -88,3 +88,4 @@ def get_session(session_id: str, db: SQLASession = Depends(get_db)):
     if not session:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
     return session
+

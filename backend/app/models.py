@@ -1,5 +1,4 @@
-# models.py
-
+# backend/app/models.py
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Float
 from sqlalchemy.orm import relationship
 from sqlalchemy.ext.declarative import declarative_base
@@ -71,3 +70,4 @@ class TransactionProfile(Base):
 
 # ⚠️ Ensures tables get created in MySQL if they don’t exist already
 Base.metadata.create_all(bind=engine)
+
