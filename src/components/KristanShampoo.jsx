@@ -19,109 +19,134 @@ import { AuthContext } from "../AuthContext/AuthProvider";
 
 export const productList = [
   {
-    id: 'kristin-ess-shampoo-1',
-    title: 'Kristin Ess Deep Clean Clarifying Shampoo',
-    price: 16.99,
-    originalPrice: 19.99,
-    description: 'For build-up, dirt, and oily hair. 10oz.',
-    image: 'https://encrypted-tbn2.gstatic.com/shopping?q=tbn:ANd9GcRLTTlKr5nIJrM-8AK4Qy0o-cfsyb3n7ymVWFLbP41HyHDMXJCwUb_sAi9cBbyTr-UTws5TXDV_e3ou_zS-IOmBBjC6_ODeMBohxQoXXN1Rod0KlQ3wrG3CzAI',
+    id: 'loreal-shampoo-1',
+    title: "L'Oréal Paris Elvive Total Repair 5 Shampoo",
+    price: 4.99,
+    originalPrice: 5.99,
+    description: "12.6 fl oz, for damaged hair.",
+    image: "https://tse3.mm.bing.net/th/id/OIP.gLvuOeGlav33Dw4P0PHfBQHaHa?pid=Api&P=0&h=180",
     isSponsored: true,
-    category: "Personal Care",
+    category: "Hair Care",
     inStock: true,
     delivery: "2-3 days",
-    returnPolicy: "14-day return"
+    returnPolicy: "30-day return"
   },
   {
-    id: 'cerave-sunscreen-stick-1',
-    title: 'CeraVe SPF 50 Mineral Sunscreen Stick',
-    price: 16.99,
-    originalPrice: 18.99,
-    description: 'For Sensitive Skin, Kids & Adults. 0.47 oz.',
-    image: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcT3snSTtW-HcvdufTtFnsaVh2kaw59mKhpB4YXINT_4-TVfzeA0gzb2_PYz9P_k-x3lCrfhk7Ivjo1n6uq3_-tIyFpNyL_StaPuLe7pLCVIp828wJ8Qkip1yA',
-    isSponsored: true,
-    category: "Personal Care",
-    inStock: true,
-    delivery: "2-3 days",
-    returnPolicy: "14-day return"
-  },
-  // Added more products to fill the space
-  {
-    id: 'neutrogena-makeup-remover-1',
-    title: 'Neutrogena Makeup Remover Wipes',
-    price: 8.99,
-    originalPrice: 10.99,
-    description: '25 count, Oil-Free Facial Cleansing Towelettes',
-    image: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcSUtzi9Lfjs10Ss_UOkW_8U5io2r3_2i9ivpLW7_plKQueUe061x_FTzhK9LqeWCUE3bXM_-zTm1Ps1YarV9xdggETT2FFOmfLvcba1gJvwH62ypsYEKrook1A',
+    id: 'dove-body-wash-1',
+    title: "Dove Deep Moisture Body Wash",
+    price: 6.99,
+    originalPrice: 7.99,
+    description: "22 fl oz, for soft and smooth skin.",
+    image: "https://tse1.mm.bing.net/th/id/OIP.40NI4PuvTs3I1I2U_fC1NAHaHa?pid=Api&P=0&h=180",
     isSponsored: false,
     category: "Personal Care",
     inStock: true,
     delivery: "2-3 days",
-    returnPolicy: "14-day return"
+    returnPolicy: "30-day return"
+  },
+  {
+    id: 'colgate-toothpaste-1',
+    title: "Colgate Optic White Renewal Toothpaste",
+    price: 7.99,
+    originalPrice: 8.99,
+    description: "3.0 oz, for teeth whitening.",
+    image: "https://tse4.mm.bing.net/th/id/OIP.DwVt-o52WhR4YGPJYh7RyAHaHa?pid=Api&P=0&h=180",
+    isSponsored: true,
+    category: "Oral Care",
+    inStock: true,
+    delivery: "2-3 days",
+    returnPolicy: "30-day return"
   },
   {
     id: 'olay-regenerist-1',
-    title: 'Olay Regenerist Micro-Sculpting Cream',
+    title: "Olay Regenerist Micro-Sculpting Cream",
     price: 24.99,
     originalPrice: 29.99,
-    description: '1.7 oz, Anti-Aging Face Moisturizer',
-    image: 'https://encrypted-tbn2.gstatic.com/shopping?q=tbn:ANd9GcTwODfTWyySmRaKkmNX6IjT4OhAJlWcrKOpBZZf7_OppGA6WeEshT1P2bFVzYPPDV-EN1_ec01X2buPDJj8C8ygK-lmyZw7QLKyRw63aE1R2YD565viGltcsw',
+    description: "1.7 oz, Anti-Aging Face Moisturizer",
+    image: "https://tse4.mm.bing.net/th/id/OIP.AHYzIl2cbNCP5XIz4jMoSwHaHa?pid=Api&P=0&h=180",
     isSponsored: false,
-    category: "Personal Care",
+    category: "Skincare",
     inStock: true,
     delivery: "2-3 days",
-    returnPolicy: "14-day return"
+    returnPolicy: "30-day return"
   },
   {
-    id: 'maybelline-mascara-1',
-    title: 'Maybelline Great Lash Mascara',
-    price: 5.99,
-    originalPrice: 7.99,
-    description: 'Very Black, 0.43 fl oz',
-    image: 'https://encrypted-tbn2.gstatic.com/shopping?q=tbn:ANd9GcRkIoY4PO-Enx57TPcsG9F5MGbM9qsCONX9uMIdFK7wO5FFeDmG6DcZEgctSFbycI5nM4SMGFmRq99pXbLhoCZ_izHulezG6p8Z4YAxfRYH03ecGkupVS2lVA',
+    id: 'gillette-shaving-gel-1',
+    title: "Gillette Satin Care Shaving Gel",
+    price: 4.97,
+    originalPrice: 5.97,
+    description: "7 oz, for sensitive skin.",
+    image: "https://tse2.mm.bing.net/th/id/OIP.7zqpiBO7CUFkOWLFAq4v6gHaHa?pid=Api&P=0&h=180",
     isSponsored: false,
     category: "Personal Care",
     inStock: true,
     delivery: "2-3 days",
-    returnPolicy: "14-day return"
+    returnPolicy: "30-day return"
+  },
+  {
+    id: 'neutrogena-face-wash-1',
+    title: "Neutrogena Hydro Boost Hydrating Cleansing Gel",
+    price: 8.97,
+    originalPrice: 10.99,
+    description: "5.5 fl oz, for smooth and hydrated skin.",
+    image: "https://tse4.mm.bing.net/th/id/OIP.MnXyFabrAsyK59uws4LnpgAAAA?pid=Api&P=0&h=180",
+    isSponsored: false,
+    category: "Skincare",
+    inStock: true,
+    delivery: "2-3 days",
+    returnPolicy: "30-day return"
+  },
+  {
+    id: 'crest-mouthwash-1',
+    title: "Crest Pro-Health Advanced Mouthwash",
+    price: 6.99,
+    originalPrice: 7.99,
+    description: "1L, for fresh breath and gum protection.",
+    image: "https://tse3.mm.bing.net/th/id/OIP.CUMI3TcobeE-Cot1hMrwBwHaHa?pid=Api&P=0&h=180",
+    isSponsored: false,
+    category: "Oral Care",
+    inStock: true,
+    delivery: "2-3 days",
+    returnPolicy: "30-day return"
+  },
+  {
+    id: 'tresemme-conditioner-1',
+    title: "TRESemmé Smooth & Silky Conditioner",
+    price: 4.99,
+    originalPrice: 5.99,
+    description: "28 fl oz, for smooth, soft hair.",
+    image: "https://tse4.mm.bing.net/th/id/OIP.13xmRxuNAOM4b3TPBJUcxQHaHa?pid=Api&P=0&h=180",
+    isSponsored: false,
+    category: "Hair Care",
+    inStock: true,
+    delivery: "2-3 days",
+    returnPolicy: "30-day return"
   },
   {
     id: 'aveeno-lotion-1',
-    title: 'Aveeno Daily Moisturizing Lotion',
+    title: "Aveeno Daily Moisturizing Lotion",
     price: 8.97,
     originalPrice: 10.99,
-    description: '18 fl oz, For Dry Skin',
-    image: 'https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcQFe0rnxH5rb_e4Q6XVrpw0xOyHQ97_yhuqUzdZbp9DX-cPvMu0yignlApSEKzE8Cj_51zWjThbfTfdNBDosVXvIJQGiESZHtYUxfVSMqemo7-VIXG0CljW-YA',
+    description: "18 fl oz, for dry skin.",
+    image: "https://tse1.mm.bing.net/th/id/OIP.EP4xcClOrgGf54x4X3pyBgHaHa?pid=Api&P=0&h=180",
     isSponsored: false,
     category: "Personal Care",
     inStock: true,
     delivery: "2-3 days",
-    returnPolicy: "14-day return"
+    returnPolicy: "30-day return"
   },
   {
-    id: 'garnier-micellar-1',
-    title: 'Garnier Micellar Cleansing Water',
-    price: 8.97,
-    originalPrice: 10.99,
-    description: '13.5 fl oz, For All Skin Types',
-    image: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcTDCDLf7k80Y1nKDwHe73g551lgUMH58G9AHRkQdlqqp0whi9RkRGUkzo6lPtcKyv_sFokrz5eUhd0geQc3o0IVZp6aAmyxfp-kA2Vt5D9q2l6xl32Ju5HOdcU',
+    id: 'biore-pore-strips-1',
+    title: "Biore Pore Unclogging Pore Strips",
+    price: 7.99,
+    originalPrice: 9.99,
+    description: "6 count, for deep cleaning.",
+    image: "https://up.yimg.com/ib/th/id/OIP.lrlRMor9xrtFOzSy43UoqAHaHa?pid=Api&rs=1&c=1&qlt=95&w=117&h=117",
     isSponsored: false,
-    category: "Personal Care",
+    category: "Skincare",
     inStock: true,
     delivery: "2-3 days",
-    returnPolicy: "14-day return"
-  },
-  {
-    id: 'neutrogena-hydro-boost-1',
-    title: 'Neutrogena Hydro Boost Water Gel',
-    price: 19.97,
-    originalPrice: 24.99,
-    description: '1.7 oz, Hyaluronic Acid Hydrating Face Moisturizer',
-    image: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcSmgX1Po65QRipTzA3A1V-MEW7-wT_2LDUObqoExMZtzEmCYqpL0n5MVy96pi69LJu-fp89XLNSWZRkTkuMpoaNzcjiF1CaqKGaRAvLYvWl3qRlrY8jzb12',
-    isSponsored: false,
-    category: "Personal Care",
-    inStock: true,
-    delivery: "2-3 days",
-    returnPolicy: "14-day return"
+    returnPolicy: "30-day return"
   }
 ];
 
@@ -309,7 +334,7 @@ const Product4 = () => {
           <Button
             onClick={loadMoreProducts}
             rightIcon={<LiaGreaterThanSolid />}
-            colorScheme="blue"
+            colorScheme="green"
             variant="outline"
           >
             View More Products

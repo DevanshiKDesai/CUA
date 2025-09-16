@@ -10,7 +10,7 @@ const api = axios.create({
 // Function to send behavioral data to the backend
 export const sendBehavioralData = async (data) => {
   try {
-    const res = await api.post('/behavior/', data);
+    const res = await api.post('/behavioral_events/', data);
     console.log('✅ Behavior data sent:', res.data);
     return res.data;
   } catch (err) {

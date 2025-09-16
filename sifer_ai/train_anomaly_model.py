@@ -12,7 +12,7 @@ from sklearn.model_selection import train_test_split
 # --- Database Configuration ---
 DB_NAME = os.getenv("DB_NAME", "sifer_db")
 DB_USER = os.getenv("DB_USER", "root")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "samratth")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "Devudattu4444")
 DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_PORT = os.getenv("DB_PORT", "3306")
 
@@ -85,7 +85,7 @@ def train_model(df):
     X_train_tensor = torch.tensor(X_train, dtype=torch.float32)
     X_val_tensor = torch.tensor(X_val, dtype=torch.float32)
 
-    epochs = 50
+    epochs = 200
     for epoch in range(epochs):
         model.train()
         optimizer.zero_grad()

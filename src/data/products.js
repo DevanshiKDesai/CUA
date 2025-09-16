@@ -1,11 +1,50 @@
-// src/data/products.js
+// This single file is now the source of truth for ALL products.
+// All product IDs have been made unique to prevent bugs.
 
 export const productList = [
-  
+  // === Previously consolidated products ===
   {
-    id: "1",
+    id: 1,
+    image: "https://tse4.mm.bing.net/th/id/OIP.9KLkE4_-368P1IqMaP9X3gHaHa?pid=Api&P=0&h=180",
+    title: "Kristin Ess Hair Deep Clean Clarifying Shampoo for Oily Hair, 10 fl oz",
+    description: "A clarifying shampoo that removes mineral deposits, product buildup, and excess oils for a super clean feel.", // Description added
+    price: 10.00,
+    category: "Hair Care",
+    inStock: true,
+  },
+  {
+    id: 101,
+    image: "https://tse4.mm.bing.net/th/id/OIP.KAC5fV7ey-mG1T6tYl8siQHaHa?pid=Api&P=0&h=180",
+    title: "SAMSUNG Galaxy A15 5G, 128GB, Blue Black, T-Mobile, Prepaid Smartphone",
+    description: "Experience crisp detail on a Super AMOLED display, ample storage with 128GB, and fast 5G connectivity.", // Description added
+    price: 199.00,
+    category: "Electronics",
+    inStock: true,
+  },
+  {
+    id: 201,
+    image: "https://tse1.mm.bing.net/th/id/OIP.vVYpXl1U_1a4SM9yKJ3wgAHaCm?pid=Api&P=0&h=180",
+    title: "Fashion Sunglasses, Retro Driving Glasses for Women",
+    description: "Stylish retro-designed sunglasses that provide UV protection, perfect for driving and everyday fashion.", // Description added
+    price: 12.99,
+    category: "Accessories",
+    inStock: true,
+  },
+  {
+    id: 202,
+    image: "https://tse2.mm.bing.net/th/id/OIP.6KmRBUGjP1PAfTKekzdfTQHaH2?pid=Api&P=0&h=180",
+    title: "Rimless Y2K Sunglasses for Women, Fashion Wrap Around",
+    description: "Chic Y2K-inspired rimless wrap-around sunglasses offering a bold fashion statement and essential UV400 protection.", // Description added
+    price: 15.99,
+    category: "Accessories",
+    inStock: false,
+  },
+
+  // === Newly added products (from products.js) with corrected IDs ===
+  {
+    id: 301, // Formerly "1"
     title: "Electric Shaver for Men & Women",
-    image: "https://images.philips.com/is/image/philipsconsumer/f4700a4c0bce41109d02ae7c0080e90d?wid=700&hei=700&$pnglarge$", // Verified direct image URL
+    image: "https://images.philips.com/is/image/philipsconsumer/f4700a4c0bce41109d02ae7c0080e90d?wid=700&hei=700&$pnglarge$",
     description: "4-in-1 waterproof rechargeable shaver for face and body grooming.",
     price: 16.99,
     originalPrice: 52.99,
@@ -18,9 +57,9 @@ export const productList = [
     category: "Electronics",
   },
   {
-    id: "2",
+    id: 302, // Formerly "2"
     title: "Noise Cancelling Wireless Earbuds",
-    image: "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/airpods-4-anc-select-202409_FV1?wid=976&hei=916&fmt=jpeg&qlt=90&.v=Qklmb1JJend3cVIxSUxIeFBIRk96cUNGMHVRUVpqOEFiUFU4R0xNRVFxdkhJa2hkRmxkTlJIMk9SdFNSaWFNODE1UUxLT2t0cW42N3FvQzVqaGhrVVcvdmFyQU52eG9rbk9Lb1pmQWN1MGgrYWpGdS9XeFgvbS9ITnNYOEhYaG4", // Verified direct image URL
+    image: "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/airpods-4-anc-select-202409_FV1?wid=976&hei=916&fmt=jpeg&qlt=90&.v=Qklmb1JJend3cVIxSUxIeFBIRk96cUNGMHVRUVpqOEFiUFU4R0xNRVFxdkhJa2hkRmxkTlJIMk9SdFNSaWFNODE1UUxLT2t0cW42N3FvQzVqaGhrVVcvdmFyQU52eG9rbk9Lb1pmQWN1MGgrYWpGdS9XeFgvbS9ITnNYOEhYaG4",
     description: "Bluetooth-enabled wireless earbuds with active noise cancellation and 24h battery.",
     price: 39.99,
     originalPrice: 69.99,
@@ -33,9 +72,9 @@ export const productList = [
     category: "Electronics",
   },
   {
-    id: "3",
+    id: 303, // Formerly "3"
     title: "Smart Fitness Band with Heart Rate Monitor",
-    image: "https://media-ik.croma.com/prod/https://media.croma.com/image/upload/v1725450303/Croma%20Assets/Wearable/Wearable%20Devices/Images/309624_ibjayo.png?tr=w-640", // Previously working Unsplash URL
+    image: "https://media-ik.croma.com/prod/https://media.croma.com/image/upload/v1725450303/Croma%20Assets/Wearable/Wearable%20Devices/Images/309624_ibjayo.png?tr=w-640",
     description: "Fitness tracker with steps, sleep tracking, SPO2 monitor and phone notifications.",
     price: 28.99,
     originalPrice: 59.99,
@@ -48,9 +87,9 @@ export const productList = [
     category: "Electronics",
   },
   {
-    id: "4",
+    id: 304, // Formerly "4"
     title: "Blue Floral Summer Dress",
-    image: "https://image.hm.com/assets/hm/1e/e7/1ee74c7773666fabfb556078d7fd451caddeb189.jpg?imwidth=2160", // Previously working Unsplash URL
+    image: "https://image.hm.com/assets/hm/1e/e7/1ee74c7773666fabfb556078d7fd451caddeb189.jpg?imwidth=2160",
     description: "Breathable cotton floral dress ideal for casual summer outings.",
     price: 24.99,
     originalPrice: 49.99,
@@ -66,9 +105,9 @@ export const productList = [
     material: "Cotton",
   },
   {
-    id: "5",
+    id: 305, // Formerly "5"
     title: "Pink Flowy Evening Gown",
-    image: "https://www.mytheresa.com/media/1094/1238/100/e4/P00889601.jpg", // Previously working Unsplash URL
+    image: "https://www.mytheresa.com/media/1094/1238/100/e4/P00889601.jpg",
     description: "Elegant satin gown with a flared hem and sleeveless finish for special occasions.",
     price: 59.99,
     originalPrice: 89.99,
@@ -84,9 +123,9 @@ export const productList = [
     material: "Satin",
   },
   {
-    id: "6",
+    id: 306, // Formerly "6"
     title: "Men's Black Formal Shirt",
-    image: "https://static.wixstatic.com/media/d4cd52_0f005959b1a44ee28b301a1a38765f89~mv2.jpg/v1/fill/w_516,h_763,al_c,q_85,enc_avif,quality_auto/d4cd52_0f005959b1a44ee28b301a1a38765f89~mv2.jpg", // Verified direct image URL
+    image: "https://static.wixstatic.com/media/d4cd52_0f005959b1a44ee28b301a1a38765f89~mv2.jpg/v1/fill/w_516,h_763,al_c,q_85,enc_avif,quality_auto/d4cd52_0f005959b1a44ee28b301a1a38765f89~mv2.jpg",
     description: "Slim fit cotton black shirt perfect for office or formal gatherings.",
     price: 22.99,
     originalPrice: 39.99,
@@ -102,9 +141,9 @@ export const productList = [
     material: "Cotton",
   },
   {
-    id: "7",
+    id: 307, // Formerly "7"
     title: "Men's Casual Cargo Shorts",
-    image: "https://www.mrporter.com/variants/images/1647597355635460/in/w960_q60.jpg", // Verified direct image URL
+    image: "https://www.mrporter.com/variants/images/1647597355635460/in/w960_q60.jpg",
     description: "Comfy cotton cargo shorts with side pockets, ideal for outings or travel.",
     price: 19.99,
     originalPrice: 35.99,
@@ -120,9 +159,9 @@ export const productList = [
     material: "Cotton",
   },
   {
-    id: "8",
+    id: 308, // Formerly "8"
     title: "Wireless Mechanical Keyboard",
-    image: "https://resource.logitech.com/e_trim/w_700,h_600,c_pad,q_auto,f_auto,dpr_1.0/b_white/content/dam/logitech/en/products/keyboards/pop-keys-wireless-mechanical/gallery/wave-2/pop-keys-gallery-cosmo-1.png", // Previously working Unsplash URL
+    image: "https://resource.logitech.com/e_trim/w_700,h_600,c_pad,q_auto,f_auto,dpr_1.0/b_white/content/dam/logitech/en/products/keyboards/pop-keys-wireless-mechanical/gallery/wave-2/pop-keys-gallery-cosmo-1.png",
     description: "RGB backlit mechanical keyboard with Bluetooth and USB connectivity.",
     price: 49.99,
     originalPrice: 89.99,
@@ -135,9 +174,9 @@ export const productList = [
     category: "Electronics",
   },
   {
-    id: "9",
+    id: 309, // Formerly "9"
     title: "Women's White Sneakers",
-    image: "https://encrypted-tbn2.gstatic.com/shopping?q=tbn:ANd9GcS7aGLvKqLLC1WaE_crY-AlrIE6GBsfLpa54poVcctddFLGpcOjmJO9F62gFXIuMF59nRg57wVhlUEFRVLZWyZRabruj5dqP-Dbsnyy4PpUvhEqUSsRWw-4TeA", // Verified direct image URL
+    image: "https://encrypted-tbn2.gstatic.com/shopping?q=tbn:ANd9GcS7aGLvKqLLC1WaE_crY-AlrIE6GBsfLpa54poVcctddFLGpcOjmJO9F62gFXIuMF59nRg57wVhlUEFRVLZWyZRabruj5dqP-Dbsnyy4PpUvhEqUSsRWw-4TeA",
     description: "Trendy white sneakers with cushioned sole, perfect for everyday wear.",
     price: 34.99,
     originalPrice: 59.99,
@@ -153,9 +192,9 @@ export const productList = [
     material: "Synthetic",
   },
   {
-    id: "10",
+    id: 310, // Formerly "10"
     title: "Men's Sports Watch",
-    image: "https://cdn1.ethoswatches.com/media/catalog/product/cache/6e5de5bc3d185d8179cdc7258143f41a/b/r/breitling-chronomat-rb0134101l1s1-large.jpg", // Verified direct image URL
+    image: "https://cdn1.ethoswatches.com/media/catalog/product/cache/6e5de5bc3d185d8179cdc7258143f41a/b/r/breitling-chronomat-rb0134101l1s1-large.jpg",
     description: "Water-resistant analog-digital sports watch with stopwatch and alarm.",
     price: 29.99,
     originalPrice: 49.99,
@@ -168,9 +207,9 @@ export const productList = [
     category: "Men's Fashion",
   },
   {
-    id: "11",
+    id: 311, // Formerly "11"
     title: "Leather Office Handbag",
-    image: "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcRV5ZZ4noApk-cZPZQ4eDfEcMkd8i5_N6p4NbuZFJRQI1ALb6vUF9Q3jwzRtYJN9B1AdIG2BhHauNnrSDSm0RyevtgApyjmu6DiQXryBeiV8pg-JTorsclU0g", // Verified direct image URL
+    image: "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcRV5ZZ4noApk-cZPZQ4eDfEcMkd8i5_N6p4NbuZFJRQI1ALb6vUF9Q3jwzRtYJN9B1AdIG2BhHauNnrSDSm0RyevtgApyjmu6DiQXryBeiV8pg-JTorsclU0g",
     description: "Stylish leather handbag with padded laptop compartment and organizer pockets.",
     price: 59.99,
     originalPrice: 99.99,
@@ -185,9 +224,9 @@ export const productList = [
     material: "Genuine Leather",
   },
   {
-    id: "12",
+    id: 312, // Formerly "12"
     title: "Men's Running Shoes",
-    image: "https://www.underarmour.in/media/catalog/product/cache/a6c9600f6d89dc76028bfa07e5e1eb9a/3/0/3027189-001-11-120240910095645038.jpg", // Verified direct image URL for men's running shoes
+    image: "https://www.underarmour.in/media/catalog/product/cache/a6c9600f6d89dc76028bfa07e5e1eb9a/3/0/3027189-001-11-120240910095645038.jpg",
     description: "Breathable mesh running shoes with cushioned insoles for extra comfort.",
     price: 44.99,
     originalPrice: 79.99,
@@ -202,6 +241,4 @@ export const productList = [
     color: "Black/White",
     material: "Mesh",
   },
-  // Products from Product2 (formerly hardcoded with string IDs
-  // Products from Product5 (packingProducts) - Renamed IDs to match Product5's explicit lookup
 ];

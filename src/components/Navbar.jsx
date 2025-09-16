@@ -31,37 +31,40 @@ import { Link as ChakraLink } from "@chakra-ui/react";
 import { AuthContext } from "../AuthContext/AuthProvider";
 import { IoIosLogOut } from "react-icons/io";
 import SideNavbar from "./SideNavbar";
+// This import is correct!
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
 
 const Navbar = () => {
-    const { name, auth, handleSearch, cartCount, totalPrice, signOut } = useContext(AuthContext);
+    const { name, auth, handleSearch, cartCount, signOut } = useContext(AuthContext);
     const navigate = useNavigate();
     const [searchValue, setSearchValue] = useState('');
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [drawerstate, setDrawerSate] = useState(false);
 
-    // Color Palette for better control
-    const walmartBlue = "#0071DC";
-    const darkHoverBlue = "#005BAC"; // For oval hover backgrounds
-    const darkerButtonBlue = "#004A99"; // For the sign-in button
+    // Color Palette
+    const walmartBlue = "#4ea6ceff";
+    const darkHoverBlue = "#1684b7ff";
+    const darkerButtonBlue = "#280b80ff";
     const walmartYellow = "#FFC326";
     const darkHoverYellow = "#FFB800";
-    const lightTextGray = "#ccc";
-    const lightBlueIconHover = "#CCE0F5"; // For icons/text on hover
+    const lightTextGray = "#66e0e7ff";
+    const lightBlueIconHover = "#6bbadbff";
 
     return (
         <HStack>
             <Flex
                 justifyContent="space-between"
                 w="100%"
-                p={2}
+                h="90px"
+                p={1}
                 bg={walmartBlue}
                 color="white"
-                alignItems="center" // Ensure vertical alignment is centered
+                alignItems="center"
                 position="fixed"
                 top="0"
                 left="0"
                 right="0"
-                zIndex="999"
+                zIndex="5"
             >
                 {/* Mobile/Tablet Hamburger Menu & Small Logo */}
                 <Box
@@ -75,10 +78,9 @@ const Navbar = () => {
                     }}
                 >
                     <Flex alignItems="center" gap={2}>
-                        {/* Hamburger Menu Icon */}
                         <Box
-                            p={2} // Padding for hover area
-                            borderRadius="full" // Oval hover
+                            p={2}
+                            borderRadius="full"
                             _hover={{ bg: darkHoverBlue }}
                             transition="all 0.2s ease-in-out"
                         >
@@ -96,20 +98,21 @@ const Navbar = () => {
                         </Box>
                         <SideNavbar isOpen={isOpen} onOpen={onOpen} onClose={onClose} />
 
-                        {/* Small Walmart Logo (Mobile/Tablet) */}
+                        {/* Small Logo (Mobile/Tablet) */}
                         <ChakraLink
                             as={ReactRouterLink}
                             to="/"
                             _hover={{ textDecoration: "none" }}
-                            p={2} // Padding for hover area
-                            borderRadius="full" // Oval hover
+                            p={2}
+                            borderRadius="full"
                             transition="all 0.2s ease-in-out"
                         >
                             <Image
-                                src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png"
-                                w="60px" // Adjusted size for better appearance
-                                alt="Walmart mobile logo"
-                                _hover={{ opacity: 0.9 }} // Only opacity change on image itself
+                                // ✅ FIX: Use the imported variable here
+                                src={purchasePointLogo}
+                                w="250px"
+                                alt="Purchase Point mobile logo"
+                                _hover={{ opacity: 0.9 }}
                             />
                         </ChakraLink>
                     </Flex>
@@ -130,14 +133,15 @@ const Navbar = () => {
                         as={ReactRouterLink}
                         to="/"
                         _hover={{ textDecoration: "none" }}
-                        p={2} // Padding for hover area
-                        borderRadius="full" // Oval hover
+                        p={2}
+                        borderRadius="full"
                         transition="all 0.2s ease-in-out"
                     >
                         <Image
-                            src="https://i5.walmartimages.com/dfw/63fd9f59-b3e1/7a569e53-f29a-4c3d-bfaf-6f7a158bfadd/v1/walmartLogo.svg"
-                            alt="Walmart logo"
-                            w="120px" // Adjusted size for better appearance
+                            // ✅ FIX: Use the imported variable here too
+                            src={purchasePointLogo}
+                            alt="Purchase Point logo"
+                            w="200px"
                             _hover={{ opacity: 0.8 }}
                         />
                     </ChakraLink>
@@ -156,7 +160,7 @@ const Navbar = () => {
                             px={4}
                             py={2}
                             transition='all 0.2s ease-in-out'
-                            borderRadius="full" // Oval hover
+                            borderRadius="full"
                             _hover={{ bg: darkHoverBlue }}
                             _expanded={{ bg: darkHoverBlue }}
                             bg="transparent"
@@ -164,7 +168,7 @@ const Navbar = () => {
                             rightIcon={<IoGridOutline />}
                             fontSize="md"
                             fontWeight="bold"
-                            _focus={{ boxShadow: "none" }} // Remove default focus outline
+                            _focus={{ boxShadow: "none" }}
                         >
                             Departments
                         </MenuButton>
@@ -204,7 +208,7 @@ const Navbar = () => {
                             px={4}
                             py={2}
                             transition='all 0.2s ease-in-out'
-                            borderRadius="full" // Oval hover
+                            borderRadius="full"
                             _hover={{ bg: darkHoverBlue }}
                             _expanded={{ bg: darkHoverBlue }}
                             bg="transparent"
@@ -244,7 +248,7 @@ const Navbar = () => {
                     <InputGroup size="md" bg="white" borderRadius="20px">
                         <Input
                             pr="4.5rem"
-                            placeholder="Search everything at Walmart online and in store"
+                            placeholder="Search everything at Purchase Point online and in store"
                             borderRadius="20px"
                             className="roboto-light"
                             bg="white"
@@ -274,7 +278,7 @@ const Navbar = () => {
                     </InputGroup>
                 </Box>
 
-                {/* My Items (Wishlist) - Fixed alignment */}
+                {/* My Items (Wishlist) */}
                 <Box
                     color="white"
                     display={{
@@ -398,7 +402,7 @@ const Navbar = () => {
                                         }}
                                         transition="all 0.2s ease-in-out"
                                     >
-                                        Login (<Text as="u">If you have Walmart account.</Text>)
+                                        Login (<Text as="u">If you have Purchase Point account.</Text>)
                                     </MenuItem>
                                 </>
                             )}
@@ -426,7 +430,7 @@ const Navbar = () => {
                                 }}
                                 transition="all 0.2s ease-in-out"
                             >
-                                Walmart +
+                                Purchase Point +
                             </MenuItem>
 
                             {auth && (
@@ -450,7 +454,7 @@ const Navbar = () => {
                     </Menu>
                 </Box>
 
-                {/* Cart Button - Fixed alignment */}
+                {/* Cart Button */}
                 <Box
                     color="white"
                     flexShrink={0}

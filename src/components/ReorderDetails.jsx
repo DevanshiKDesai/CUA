@@ -1,3 +1,4 @@
+//
 import React, { useContext } from "react";
 import { Box, Button, Image, Text, Flex } from "@chakra-ui/react";
 import { AuthContext } from "../AuthContext/AuthProvider";
@@ -8,100 +9,76 @@ const ReorderDetails = () => {
   const products = [
     {
       id: "reorder-item-1",
-      name: "Apple AirPods Pro (2nd Gen)",
-      price: 249.00,
-      description: "Apple AirPods Pro feature active noise cancellation, adaptive transparency, and personalized spatial audio for immersive sound.",
-      image: "https://sm.pcmag.com/t/pcmag_au/review/a/apple-airp/apple-airpods-pro-2nd-generation_6gby.1920.jpg",
-      brand: "Apple",
-      category: "Electronics",
-      color: "White",
-      delivery: "2-4 days",
-      returnPolicy: "14-day return"
-    },
-    {
-      id: "reorder-item-2",
-      name: "Levi's 511 Slim Fit Jeans",
-      price: 69.50,
-      description: "Classic slim fit jeans with a modern update, made from sustainable cotton. Comfortable stretch for all-day wear.",
-      image: "https://lsco.scene7.com/is/image/lsco/045114406-front-pdp?fmt=jpeg&qlt=70,1&resMode=sharp2&op_usm=1.75,0.3,2,0",
-      brand: "Levi's",
-      category: "Clothing",
-      color: "Dark Indigo",
-      delivery: "3-5 days",
-      returnPolicy: "30-day return"
-    },
-    {
-      id: "reorder-item-3",
-      name: "Instant Pot Duo 7-in-1 Electric Pressure Cooker",
-      price: 89.99,
-      description: "7-in-1 multi-functional cooker: pressure cooker, slow cooker, rice cooker, steamer, sauté pan, yogurt maker & warmer.",
-      image: "https://images.heb.com/is/image/HEBGrocery/002144569",
-      brand: "Instant Pot",
-      category: "Home & Kitchen",
-      color: "Stainless Steel",
-      delivery: "1-3 days",
-      returnPolicy: "30-day return"
-    },
-    {
-      id: "reorder-item-4",
-      name: "Nike Air Force 1 '07",
-      price: 110.00,
-      description: "The iconic Nike Air Force 1 offers timeless style with premium leather and signature Nike Air cushioning for everyday comfort.",
-      image: "https://tse4.mm.bing.net/th?id=OIP.iVBDbvHg-o0QclWNaRQHAQHaE8&pid=Api&P=0&h=180",
-      brand: "Nike",
-      category: "Footwear",
-      color: "White",
+      name: "Kirkland Signature Organic Extra Virgin Olive Oil",
+      price: 18.99,
+      description: "A 2-liter bottle of organic extra virgin olive oil, perfect for cooking and salads.",
+      image: "https://tse1.mm.bing.net/th/id/OIP.kREJ8xBMfOJ3tH528jH6agAAAA?pid=Api&P=0&h=180",
+      brand: "Kirkland Signature",
+      category: "Groceries",
+      inStock: true,
       delivery: "2-3 days",
       returnPolicy: "30-day return"
     },
     {
-      id: "reorder-item-5",
-      name: "Samsung 55\" QLED 4K Smart TV (Q60C)",
-      price: 597.99,
-      description: "Samsung QLED 4K Smart TV delivers stunning picture quality with Quantum HDR, vibrant colors, and Smart Hub for all your streaming needs.",
-      image: "https://tse1.mm.bing.net/th?id=OIP.C9hn_R156Lb4zEEzL_6z_gHaHa&pid=Api&P=0&h=180",
-      brand: "Samsung",
-      category: "Electronics",
-      color: "Titan Gray",
-      delivery: "5-7 days",
-      returnPolicy: "15-day return"
+      id: "reorder-item-2",
+      name: "Tide PODS Laundry Detergent",
+      price: 19.99,
+      description: "Tide PODS in a convenient 73-count tub for powerful stain removal and a clean scent.",
+      image: "https://tse4.mm.bing.net/th/id/OIP.Pky1i7AamcZ3xMYsFcr40gHaHa?pid=Api&P=0&h=180",
+      brand: "Tide",
+      category: "Home & Cleaning",
+      inStock: true,
+      delivery: "1-2 days",
+      returnPolicy: "30-day return"
     },
     {
-  id: "reorder-item-6",
-  name: "Adidas Ultraboost 22",
-  price: 180.00,
-  description: "Experience ultimate comfort with Adidas Ultraboost 22 featuring responsive cushioning and a Primeknit+ upper for adaptive fit.",
-  image: "https://tse1.mm.bing.net/th?id=OIP.EFIiRI7Kb5Zx9E7rdHvyTAHaHa&pid=Api&P=0&h=180",
-  brand: "Adidas",
-  category: "Footwear",
-  color: "Black",
-  delivery: "1-2 days",
-  returnPolicy: "30-day return"
-},
-{
-  id: "reorder-item-7",
-  name: "Puma RS-X Reinvention",
-  price: 120.00,
-  description: "Bold retro-inspired sneakers with chunky silhouette, padded collar, and cushioned midsole for superior comfort.",
-  image: "https://tse3.mm.bing.net/th?id=OIP.cK8pPTashcKUb2nziWOLEAHaHa&pid=Api&P=0&h=180",
-  brand: "Puma",
-  category: "Footwear",
-  color: "Multi-color",
-  delivery: "3-5 days",
-  returnPolicy: "45-day return"
-},
-{
-  id: "reorder-item-8",
-  name: "New Balance 574 Core",
-  price: 84.99,
-  description: "Classic heritage sneakers with ENCAP midsole technology for durable support and all-day comfort.",
-  image: "https://nb.scene7.com/is/image/NB/ml574evg_nb_05_i?$pdpflexf2$&qlt=80&fmt=webp&wid=440&hei=440",
-  brand: "New Balance",
-  category: "Footwear",
-  color: "Navy/White",
-  delivery: "2-4 days",
-  returnPolicy: "60-day return"
-}
+      id: "reorder-item-3",
+      name: "Charmin Ultra Soft Toilet Paper",
+      price: 24.97,
+      description: "Mega roll pack of Charmin Ultra Soft toilet paper, delivering comfort and durability.",
+      image: "https://tse3.mm.bing.net/th/id/OIP.Jh60M9sMC4827DuiACtyfgHaHa?pid=Api&P=0&h=180",
+      brand: "Charmin",
+      category: "Home & Cleaning",
+      inStock: true,
+      delivery: "2-3 days",
+      returnPolicy: "30-day return"
+    },
+    {
+      id: "reorder-item-4",
+      name: "Dasani Purified Water Bottles",
+      price: 6.49,
+      description: "A 24-pack of 16.9 fl oz purified water bottles for on-the-go hydration.",
+      image: "https://tse1.mm.bing.net/th/id/OIP.3QpPVHqNrwlIMh0dUK3AEwHaHa?pid=Api&P=0&h=180",
+      brand: "Dasani",
+      category: "Groceries",
+      inStock: true,
+      delivery: "1-3 days",
+      returnPolicy: "30-day return"
+    },
+    {
+      id: "reorder-item-5",
+      name: "Folgers Classic Roast Ground Coffee",
+      price: 9.98,
+      description: "A 25.4-ounce canister of smooth, aromatic medium roast coffee.",
+      image: "https://tse4.mm.bing.net/th/id/OIP.oP5PqNx3MExFs2OayKMsowHaHa?pid=Api&P=0&h=180",
+      brand: "Folgers",
+      category: "Groceries",
+      inStock: true,
+      delivery: "1-2 days",
+      returnPolicy: "30-day return"
+    },
+    {
+      id: "reorder-item-6",
+      name: "Lysol Disinfecting Wipes",
+      price: 5.97,
+      description: "An 80-count canister of Lysol wipes that kill 99.9% of viruses and bacteria.",
+      image: "https://tse4.mm.bing.net/th/id/OIP.P3Zks_Mo2ruGjpLnUeUNIAHaG4?pid=Api&P=0&h=180",
+      brand: "Lysol",
+      category: "Home & Cleaning",
+      inStock: true,
+      delivery: "2-4 days",
+      returnPolicy: "30-day return"
+    },
   ];
 
   const handleAddToCart = (product) => {
@@ -136,7 +113,7 @@ const ReorderDetails = () => {
           <Text fontSize="sm">Color: {product.color}</Text>
           <Text fontSize="sm">Delivery: {product.delivery}</Text>
           <Text fontSize="sm" mb={2}>Return Policy: {product.returnPolicy}</Text>
-          <Button colorScheme="blue" onClick={() => handleAddToCart(product)}>
+          <Button colorScheme="green" onClick={() => handleAddToCart(product)}>
             Add to Cart
           </Button>
         </Box>

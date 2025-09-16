@@ -4,7 +4,7 @@ import React, {
   useImperativeHandle,
   forwardRef,
   useContext,
-  useEffect // Added useEffect for logging
+  useEffect
 } from "react";
 import { sendBehavioralData } from "../api/behaviorApi";
 import { createOrUpdateTransactionProfile } from "../api/transactionApi";
@@ -12,17 +12,19 @@ import { TrackingContext } from "../context/TrackingContext";
 
 const UserActivityTracker = forwardRef((props, ref) => {
   const { 
-    userId, // This userId will now be dynamically updated by TrackingContext
+    userId,
     sessionId, 
     mouseClicks, 
     mouseMoves, 
     keyCounts, 
     scrollCounts, 
     idleEvents, 
+    // ✅ New velocity metrics from context
+    avgMouseVelocity,
+    avgTypingVelocity,
     getBehavioralMetrics 
   } = useContext(TrackingContext);
 
-  // Log the userId and sessionId whenever they change in the context
   useEffect(() => {
     console.log("UserActivityTracker: Displaying userId:", userId, "sessionId:", sessionId);
   }, [userId, sessionId]);
@@ -30,17 +32,10 @@ const UserActivityTracker = forwardRef((props, ref) => {
   useImperativeHandle(ref, () => {
     console.log("UserActivityTracker: Exposing triggerSiferDataSubmission via ref.");
     return {
-      /**
-       * Triggers the submission of S.I.F.E.R. behavioral and transaction profile data.
-       * This method is intended to be called from the component that initiates the checkout flow
-       * (e.g., a "Checkout" button on the cart page).
-       * @param {object} purchaseDetails - Object containing transaction metrics like average_purchase_value, purchase_frequency, last_purchase_amount.
-       */
       triggerSiferDataSubmission: async (purchaseDetails) => {
         console.log("UserActivityTracker: triggerSiferDataSubmission called.");
         if (!sessionId || !userId) {
           console.error("UserActivityTracker: Cannot process data submission: Session ID or User ID is missing. Backend calls will fail.");
-          // Using a custom message box instead of alert()
           const messageBox = document.createElement('div');
           messageBox.style.cssText = `
             position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -51,7 +46,7 @@ const UserActivityTracker = forwardRef((props, ref) => {
           messageBox.innerHTML = `
             <p style="font-weight: bold; color: red;">Error: Session or User not initialized.</p>
             <p>Please refresh the page.</p>
-            <button onclick="this.parentElement.remove()" style="margin-top: 15px; padding: 8px 15px; background-color: #004F9A; color: white; border: none; border-radius: 5px; cursor: pointer;">OK</button>
+            <button onclick="this.parentElement.remove()" style="margin-top: 15px; padding: 8px 15px; background-color: #009a43ff; color: white; border: none; border-radius: 5px; cursor: pointer;">OK</button>
           `;
           document.body.appendChild(messageBox);
           return;
@@ -63,17 +58,15 @@ const UserActivityTracker = forwardRef((props, ref) => {
 
         const behaviorDataToSend = {
           session_id: sessionId,
-          user_id: userId, // Ensure user_id is sent with behavioral data
+          user_id: userId,
           ...currentBehaviorData,
         };
 
         try {
-          // 1. Send Behavioral Data
           console.log("UserActivityTracker: Sending behavioral data:", behaviorDataToSend);
           await sendBehavioralData(behaviorDataToSend);
           console.log("✅ UserActivityTracker: Behavioral data sent successfully.");
 
-          // 2. Send Transaction Profile Data
           const transactionProfileData = {
             user_id: userId,
             ...purchaseDetails,
@@ -119,6 +112,10 @@ const UserActivityTracker = forwardRef((props, ref) => {
         📜 Scrolls - Up: {scrollCounts.up} | Down: {scrollCounts.down}
       </div>
       <div>⏳ Idle Events: {idleEvents} times</div>
+      {/* ✅ New: Display the velocity metrics */}
+      <div>--- Velocity Metrics ---</div>
+      <div>⚡ Mouse Speed: {avgMouseVelocity.toFixed(2)} px/ms</div>
+      <div>⌨️ Typing Speed: {avgTypingVelocity.toFixed(2)} chars/ms</div>
     </div>
   );
 });

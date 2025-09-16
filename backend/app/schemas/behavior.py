@@ -13,9 +13,12 @@ class BehavioralEventCreate(BaseModel):
     scroll_down_count: int = 0
     idle_count: int = 0
     total_session_time: float = 0.0
+    # ✅ New: Velocity tracking fields
+    avg_mouse_velocity: float = 0.0
+    avg_typing_velocity: float = 0.0
 
 class BehavioralEventResponse(BehavioralEventCreate):
     id: int
 
     class Config:
-        from_attributes = True  # replaces orm_mode in Pydantic v2
+        from_attributes = True

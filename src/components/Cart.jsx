@@ -1,3 +1,4 @@
+// File: src/components/Cart.jsx
 import {
   Box,
   Button,
@@ -8,26 +9,27 @@ import {
   Text,
   VStack,
   Divider,
-  useToast, // Import useToast for notifications
-  Spinner // Import Spinner for loading state
+  useToast,
+  Spinner,
 } from "@chakra-ui/react";
-import { Link as ReactRouterLink, useNavigate } from 'react-router-dom'; // Import useNavigate
+import { Link as ReactRouterLink, useNavigate } from 'react-router-dom';
 import { Link as ChakraLink } from '@chakra-ui/react';
-import { useContext, useState, useEffect, useRef } from "react"; // Import useRef
+import { useContext, useState, useEffect, useRef } from "react";
 
 import { CiHeart } from "react-icons/ci";
 import { GoPlus, GoDash } from "react-icons/go";
-import { AuthContext } from "../AuthContext/AuthProvider"; // Adjust path if needed
-import { TrackerRefContext } from "../App"; // Import the TrackerRefContext
+import { AuthContext } from "../AuthContext/AuthProvider";
+import { TrackerRefContext } from "../App";
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
 
-// Helper function to format currency
+
 const formatCurrency = (amount) => {
   return `$${amount.toFixed(2)}`;
 };
 
 export const Cart = () => {
-  const toast = useToast(); // Initialize useToast
-  const navigate = useNavigate(); // Initialize useNavigate
+  const toast = useToast();
+  const navigate = useNavigate();
 
   const {
     authState,
@@ -45,11 +47,10 @@ export const Cart = () => {
     allAvailableProducts,
   } = useContext(AuthContext);
 
-  const trackerRef = useContext(TrackerRefContext); // Get the tracker ref
+  const trackerRef = useContext(TrackerRefContext);
   const [isSubmittingSiferData, setIsSubmittingSiferData] = useState(false);
-  const [isTrackerReady, setIsTrackerReady] = useState(false); // State to track if trackerRef is ready
+  const [isTrackerReady, setIsTrackerReady] = useState(false);
 
-  // Effect to monitor trackerRef.current and set isTrackerReady
   useEffect(() => {
     if (trackerRef.current && trackerRef.current.triggerSiferDataSubmission) {
       console.log("Cart: UserActivityTracker ref is ready.");
@@ -58,18 +59,15 @@ export const Cart = () => {
       console.log("Cart: UserActivityTracker ref not yet ready.");
       setIsTrackerReady(false);
     }
-  }, [trackerRef.current]); // Dependency on the current value of the ref
+  }, [trackerRef.current]);
 
-  // State for dynamic estimated delivery date
   const [estimatedDeliveryDate, setEstimatedDeliveryDate] = useState("");
-  // State for dynamically generated recommended products
   const [dynamicRecommendedProducts, setDynamicRecommendedProducts] = useState([]);
 
-  // Effect to calculate and set the estimated delivery date
   useEffect(() => {
     const today = new Date();
     const deliveryDate = new Date(today);
-    deliveryDate.setDate(today.getDate() + 3); // Add 3 days for estimated delivery
+    deliveryDate.setDate(today.getDate() + 3);
 
     const formattedDate = deliveryDate.toLocaleDateString('en-US', {
       weekday: 'short',
@@ -77,42 +75,43 @@ export const Cart = () => {
       day: 'numeric'
     });
     setEstimatedDeliveryDate(formattedDate);
-  }, []); // Run only once on component mount
+  }, []);
 
-  // Effect to generate dynamic recommended products based on cart items
+  // ✅ --- START: IMPROVED RECOMMENDATION LOGIC --- ✅
   useEffect(() => {
-    const cartCategories = [...new Set(cartItems.map(item => item.category))];
-    let newRecommendations = [];
     const maxRecommendations = 3;
+    let newRecommendations = [];
 
+    // Helper function to check if a product is already in the cart or recommendations
+    const isExcluded = (product) => 
+        cartItems.some(cartItem => cartItem.id === product.id) || 
+        newRecommendations.some(rec => rec.id === product.id);
+
+    // 1. Prioritize products from the same category as items in the cart
+    const cartCategories = [...new Set(cartItems.map(item => item.category).filter(Boolean))];
     if (cartCategories.length > 0) {
-      const potentialRecommendations = allAvailableProducts.filter(product =>
-        cartCategories.includes(product.category) &&
-        !cartItems.some(cartItem => cartItem.id === product.id)
-      );
-
-      let tempPotential = [...potentialRecommendations];
-      while (newRecommendations.length < maxRecommendations && tempPotential.length > 0) {
-        const randomIndex = Math.floor(Math.random() * tempPotential.length);
-        newRecommendations.push(tempPotential.splice(randomIndex, 1)[0]);
-      }
+      const potentialProducts = allAvailableProducts
+        .filter(product => !isExcluded(product) && cartCategories.includes(product.category))
+        // Sort by popularity (using reviews as a proxy)
+        .sort((a, b) => (b.reviews || 0) - (a.reviews || 0));
+      
+      newRecommendations.push(...potentialProducts.slice(0, maxRecommendations));
     }
 
+    // 2. If we still need more, fill with general best-sellers from the entire store
     if (newRecommendations.length < maxRecommendations) {
-      const generalRecommendations = allAvailableProducts.filter(product =>
-        !newRecommendations.some(rec => rec.id === product.id) &&
-        !cartItems.some(cartItem => cartItem.id === product.id)
-      );
-
-      let tempGeneral = [...generalRecommendations];
-      while (newRecommendations.length < maxRecommendations && tempGeneral.length > 0) {
-        const randomIndex = Math.floor(Math.random() * tempGeneral.length);
-        newRecommendations.push(tempGeneral.splice(randomIndex, 1)[0]);
-      }
+      const needed = maxRecommendations - newRecommendations.length;
+      
+      const generalBestSellers = [...allAvailableProducts]
+        .filter(product => !isExcluded(product)) // Make sure not to add duplicates
+        .sort((a, b) => (b.reviews || 0) - (a.reviews || 0)); // Sort all products by reviews
+      
+      newRecommendations.push(...generalBestSellers.slice(0, needed));
     }
 
-    setDynamicRecommendedProducts(newRecommendations);
+    setDynamicRecommendedProducts(newRecommendations.slice(0, maxRecommendations));
   }, [cartItems, allAvailableProducts]);
+  // ✅ --- END: IMPROVED RECOMMENDATION LOGIC --- ✅
 
   const handleClearCart = () => {
     if (cartItems.length > 0) {
@@ -136,7 +135,6 @@ export const Cart = () => {
     }
   };
 
-  // ✅ New function to handle the "Continue to checkout" button click
   const handleContinueToCheckout = async () => {
     console.log("Cart: Continue to checkout button clicked.");
 
@@ -151,7 +149,6 @@ export const Cart = () => {
       return;
     }
 
-    // Check if the tracker is ready before attempting to call its method
     if (!isTrackerReady) {
       toast({
         title: "System Not Ready",
@@ -164,47 +161,10 @@ export const Cart = () => {
       return;
     }
 
-    setIsSubmittingSiferData(true); // Start loading state
-
-    // Prepare purchase details from cart items
-    const totalPurchaseAmount = estimatedTotal; // Use estimatedTotal from context
-    const purchaseDetails = {
-      average_purchase_value: totalPurchaseAmount, 
-      purchase_frequency: 1.0, // This would be updated over time in a real system
-      last_purchase_amount: totalPurchaseAmount,
-    };
-
-    try {
-      // Call the triggerSiferDataSubmission method exposed by UserActivityTracker
-      console.log("Cart: Calling triggerSiferDataSubmission on UserActivityTracker.");
-      await trackerRef.current.triggerSiferDataSubmission(purchaseDetails);
-
-      toast({
-        title: "S.I.F.E.R. Data Logged",
-        description: "Proceeding to checkout.",
-        status: "success",
-        duration: 2000,
-        isClosable: true,
-      });
-
-      // Navigate after successful data submission
-      const redirectTo = authState?.isAuth ? "/product/checkout" : "/account/login";
-      navigate(redirectTo);
-
-    } catch (error) {
-      console.error("Error during S.I.F.E.R. data submission from Cart:", error);
-      toast({
-        title: "Checkout Failed",
-        description: "There was an error logging data. Please try again.",
-        status: "error",
-        duration: 5000,
-        isClosable: true,
-      });
-    } finally {
-      setIsSubmittingSiferData(false); // End loading state
-    }
+    // This logic correctly navigates without sending premature transaction data
+    const redirectTo = authState?.isAuth ? "/checkout" : "/account/login";
+    navigate(redirectTo);
   };
-
 
   return (
     <HStack
@@ -216,7 +176,6 @@ export const Cart = () => {
       mt={20}
       flexDirection={{ base: "column", md: "row" }}
     >
-      {/* Left Column: Cart Items and clear cart option */}
       <VStack w={{ base: "100%", md: "65%" }} spacing={6}>
         <Box w="100%">
           <Flex alignItems="center" mb={4} justifyContent="space-between">
@@ -228,7 +187,6 @@ export const Cart = () => {
                 ({cartCount} {cartCount === 1 ? 'item' : 'items'})
               </Text>
             </Flex>
-            {/* Clear Cart Button */}
             {cartItems.length > 0 && (
               <Button
                 variant="outline"
@@ -242,8 +200,6 @@ export const Cart = () => {
             )}
           </Flex>
         </Box>
-
-        {/* Dynamic Cart Items Display */}
         <VStack w="100%" spacing={4}>
           {cartItems.length === 0 ? (
             <Box p={5} bg="white" borderRadius={8} boxShadow="sm" w="100%">
@@ -254,45 +210,48 @@ export const Cart = () => {
           ) : (
             cartItems.map((item) => (
               <Box key={item.id} w="100%" bg="white" borderRadius={8} boxShadow="sm" p={5}>
-                {/* Shipping info header */}
                 <Box bg="#F2F8FD" borderRadius={8} p={3} mb={4}>
                   <Flex alignItems="center">
-                    <Image src="https://i5.walmartimages.com/dfw/63fd9f59-1b5e/5452ae02-a31f-4ef1-9a45-62ac0b06c13b/v1/mci-shipping.svg" alt="Shipping icon" width="24px" mr={3} />
+                    <Image src={purchasePointLogo} alt="Shipping icon" width="24px" mr={3} />
                     <Box fontSize={{ base: "md", md: "lg" }} className="roboto-bold">
                       Shipping, arrives by {estimatedDeliveryDate} <br />{" "}
-                      <ChakraLink as={ReactRouterLink} to="/address-change" textDecoration="underline" _hover={{ color: "blue.700" }}>
+                      <ChakraLink as={ReactRouterLink} to="/address-change" textDecoration="underline" _hover={{ color: "green.700" }}>
                         95829
                       </ChakraLink>
                     </Box>
                   </Flex>
                 </Box>
-
-                {/* Product Details */}
                 <Flex direction={{ base: "column", sm: "row" }} alignItems="center" justifyContent="space-between" mb={4}>
-                  <Image
-                    src={item.image}
-                    alt={item.name}
-                    boxSize={{ base: "100px", md: "150px" }}
-                    objectFit="contain"
-                    mr={{ base: 0, sm: 4 }}
-                    mb={{ base: 4, sm: 0 }}
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = `https://placehold.co/150x150/EEEEEE/AAAAAA?text=Image+Not+Found`;
-                    }}
-                  />
+                  {/* ✅ FIX: Wrapped product image in a link */}
+                  <ReactRouterLink to={`/product/${item.id}`}>
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      boxSize={{ base: "100px", md: "150px" }}
+                      objectFit="contain"
+                      mr={{ base: 0, sm: 4 }}
+                      mb={{ base: 4, sm: 0 }}
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = `https://placehold.co/150x150/EEEEEE/AAAAAA?text=Image+Not+Found`;
+                      }}
+                    />
+                  </ReactRouterLink>
                   <VStack align="flex-start" flex="1" spacing={1}>
-                    <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="bold">
-                      {item.name}
-                    </Text>
+                    {/* ✅ FIX: Wrapped product title in a link */}
+                    <ChakraLink as={ReactRouterLink} to={`/product/${item.id}`} _hover={{ textDecoration: 'underline' }}>
+                      <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="bold">
+                        {item.name}
+                      </Text>
+                    </ChakraLink>
                     <Text fontSize="sm" color="gray.600">
                       Sold by <u>eCosmetics</u>
                     </Text>
                     <Text fontSize="sm" fontWeight="bold">
-                      Fulfilled by Walmart
+                      Fulfilled by Purchase Point
                     </Text>
                     {item.isBestSeller && (
-                      <Button fontSize="xs" height={6} colorScheme="blue" variant="outline" mt={1}>
+                      <Button fontSize="xs" height={6} colorScheme="green" variant="outline" mt={1}>
                         Best seller
                       </Button>
                     )}
@@ -301,8 +260,6 @@ export const Cart = () => {
                     {formatCurrency(item.price * item.quantity)}
                   </Text>
                 </Flex>
-
-                {/* Quantity and Actions */}
                 <Flex justifyContent="space-between" alignItems="center" mt={4}>
                   <HStack spacing={2}>
                     <Button
@@ -337,8 +294,6 @@ export const Cart = () => {
             ))
           )}
         </VStack>
-
-        {/* Recommended with your order section */}
         <Box borderRadius={8} bg="white" boxShadow="sm" w="100%" p={5} mt={10}>
           <Text fontSize={{ base: "lg", md: "xl" }} className="roboto-bold" mb={5}>
             Recommended with your order
@@ -350,59 +305,69 @@ export const Cart = () => {
             flexWrap="wrap"
             gap={4}
           >
-            {/* Using dynamicRecommendedProducts */}
             {dynamicRecommendedProducts.length > 0 ? (
               dynamicRecommendedProducts.map(product => (
-                <VStack
+                <Box
                   key={product.id}
-                  border="1px solid #eee"
-                  borderRadius={8}
-                  p={3}
-                  width={{ base: "45%", md: "200px" }}
-                  maxWidth="200px"
-                  alignItems="center"
-                  textAlign="center"
+                  as={ReactRouterLink}
+                  to={`/product/${product.id}`}
+                  _hover={{ textDecoration: 'none' }}
                 >
-                  <Flex w="100%" justifyContent="flex-end" fontSize="xl">
-                    <CiHeart />
-                  </Flex>
-                  <Image
-                    src={product.image}
-                    alt={product.name}
-                    boxSize="100px"
-                    objectFit="contain"
-                    mb={2}
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = `https://placehold.co/100x100/EEEEEE/AAAAAA?text=Image+Not+Found`;
-                    }}
-                  />
-                  {product.isSponsored && <Text fontSize="xs" color="gray.500" mb={1}>Sponsored</Text>}
-                  <Text fontSize="sm" noOfLines={2} mb={1} px={1}>
-                    {product.name}
-                  </Text>
-                  <Text fontSize="lg" fontWeight="bold">{formatCurrency(product.price)}</Text>
-                  <Button
-                    border="1px solid black"
-                    borderRadius={20}
-                    bg="white"
-                    size="sm"
-                    mt={2}
-                    leftIcon={<GoPlus />}
-                    onClick={() => {
+                  <VStack
+                    border="1px solid #eee"
+                    borderRadius={8}
+                    p={3}
+                    width={{ base: "45%", md: "200px" }}
+                    maxWidth="200px"
+                    alignItems="center"
+                    textAlign="center"
+                    cursor="pointer"
+                    _hover={{ boxShadow: "md", transform: "scale(1.02)" }}
+                    transition="all 0.2s ease-in-out"
+                  >
+                    <Flex w="100%" justifyContent="flex-end" fontSize="xl">
+                      <CiHeart />
+                    </Flex>
+                    <Image
+                      src={product.image}
+                      alt={product.name}
+                      boxSize="100px"
+                      objectFit="contain"
+                      mb={2}
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = `https://placehold.co/100x100/EEEEEE/AAAAAA?text=Image+Not+Found`;
+                      }}
+                    />
+                    {product.isSponsored && <Text fontSize="xs" color="gray.500" mb={1}>Sponsored</Text>}
+                    <Text fontSize="sm" noOfLines={2} mb={1} px={1}>
+                      {product.name}
+                    </Text>
+                    <Text fontSize="lg" fontWeight="bold">{formatCurrency(product.price)}</Text>
+                    <Button
+                      border="1px solid black"
+                      borderRadius={20}
+                      bg="white"
+                      size="sm"
+                      mt={2}
+                      leftIcon={<GoPlus />}
+                      onClick={(e) => {
+                        e.preventDefault(); // Prevents link navigation
+                        e.stopPropagation(); // Stops click from bubbling up
                         addToCart(product);
                         toast({
-                            title: `${product.name} added to cart!`,
-                            status: "success",
-                            duration: 1500,
-                            isClosable: true,
-                            position: "bottom-right",
+                          title: `${product.name} added to cart!`,
+                          status: "success",
+                          duration: 1500,
+                          isClosable: true,
+                          position: "bottom-right",
                         });
-                    }}
-                  >
-                    Add
-                  </Button>
-                </VStack>
+                      }}
+                    >
+                      Add
+                    </Button>
+                  </VStack>
+                </Box>
               ))
             ) : (
               <Text py={5} color="gray.500">No recommendations available at this time.</Text>
@@ -411,34 +376,29 @@ export const Cart = () => {
         </Box>
       </VStack>
 
-      {/* Right Column: Order Summary */}
       <Box
         w={{ base: "100%", md: "25%" }}
         bg="white"
         p={6}
         borderRadius={8}
         boxShadow="md"
-        position={{ md: "fixed" }}
-        top={{ md: "200px" }}
-        right={{ md: "40px" }}
-        zIndex={1000}
+        position={{ md: "sticky" }}
+        top={{ md: "100px" }}
+        zIndex={10}
       >
         <Box w="100%" display="block">
-          {/* This is the "Continue to checkout" button */}
           <Button
-            // as={ReactRouterLink} // Removed as prop, will handle navigation programmatically
-            // to={authState?.isAuth ? "/product/checkout" : "/account/login"} // Removed 'to' prop
             w="100%"
-            bg="#004F9A"
+            bg="#009a15ff"
             borderRadius={20}
             color="white"
-            _hover={{ bg: "#003a7a" }}
+            _hover={{ bg: "#007a0aff" }}
             textDecoration="none"
             _focus={{ boxShadow: "none" }}
-            isDisabled={cartItems.length === 0 || isSubmittingSiferData || !isTrackerReady} // Added S.I.F.E.R. specific disabled states
-            onClick={handleContinueToCheckout} // ✅ New onClick handler
+            isDisabled={cartItems.length === 0 || isSubmittingSiferData || !isTrackerReady}
+            onClick={handleContinueToCheckout}
           >
-            {isSubmittingSiferData ? ( // Show spinner when submitting S.I.F.E.R. data
+            {isSubmittingSiferData ? (
               <HStack>
                 <Spinner size="sm" /> <Text>Processing...</Text>
               </HStack>
@@ -450,14 +410,13 @@ export const Cart = () => {
 
         <Text textAlign="center" fontSize="sm" mt={3} mb={5}>
           For the best shopping experience{" "}
-          <ChakraLink as={ReactRouterLink} to="/account/login" textDecoration="underline" _hover={{ color: "blue.700" }}>
+          <ChakraLink as={ReactRouterLink} to="/account/login" textDecoration="underline" _hover={{ color: "green.700" }}>
             sign in
           </ChakraLink>
         </Text>
 
         <Divider mb={4} />
 
-        {/* Billing Details - Using pre-calculated values from context */}
         <VStack spacing={2} align="stretch">
           <Flex justifyContent="space-between" alignItems="center">
             <Text fontWeight="bold">Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})</Text>
@@ -490,3 +449,4 @@ export const Cart = () => {
     </HStack>
   );
 };
+

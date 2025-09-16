@@ -1,14 +1,13 @@
 from fastapi import APIRouter, HTTPException, status, Depends
-from sqlalchemy.orm import Session as SQLASession  # Alias to avoid conflict with model.Session
+from sqlalchemy.orm import Session as SQLASession
 from app.database import SessionLocal
 from app.models import Session as DBSession, User
 from app.schemas.session import SessionCreate, SessionResponse
 from datetime import datetime
 import uuid
 
-router = APIRouter(tags=["Sessions"])  # Tag for better OpenAPI docs
+router = APIRouter(tags=["Sessions"])
 
-# Dependency to get a DB session
 def get_db():
     db = SessionLocal()
     try:
@@ -16,14 +15,8 @@ def get_db():
     finally:
         db.close()
 
-
-@router.post("/sessions/", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
 def create_session(session_data: SessionCreate, db: SQLASession = Depends(get_db)):
-    """
-    Creates a new session for a given user.
-    Generates a unique session_id and starts a session.
-    """
-    # Step 1: Ensure user exists
     user = db.query(User).filter(User.user_id == session_data.user_id).first()
     if not user:
         raise HTTPException(
@@ -31,10 +24,7 @@ def create_session(session_data: SessionCreate, db: SQLASession = Depends(get_db
             detail=f"User with ID {session_data.user_id} not found."
         )
 
-    # Step 2: Generate unique session ID
     new_session_id = str(uuid.uuid4())
-
-    # Step 3: Create session object
     new_session = DBSession(
         session_id=new_session_id,
         user_id=session_data.user_id,
@@ -54,18 +44,13 @@ def create_session(session_data: SessionCreate, db: SQLASession = Depends(get_db
             detail="Failed to create session."
         )
 
-
 @router.patch("/{session_id}/end", response_model=SessionResponse)
 def end_session(session_id: str, db: SQLASession = Depends(get_db)):
-    """
-    Ends a session by setting its end_time.
-    """
     session = db.query(DBSession).filter(DBSession.session_id == session_id).first()
     if not session:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
 
-    session.end_time = datetime.utcnow()  # type: ignore  ← Prevents Pylance error
-
+    session.end_time = datetime.utcnow()
     try:
         db.commit()
         db.refresh(session)
@@ -78,14 +63,14 @@ def end_session(session_id: str, db: SQLASession = Depends(get_db)):
             detail="Failed to end session."
         )
 
-
 @router.get("/{session_id}", response_model=SessionResponse)
 def get_session(session_id: str, db: SQLASession = Depends(get_db)):
-    """
-    Retrieves a session by its session ID.
-    """
     session = db.query(DBSession).filter(DBSession.session_id == session_id).first()
     if not session:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
     return session
 
+@router.get("/", response_model=list[SessionResponse])
+def get_all_sessions(db: SQLASession = Depends(get_db)):
+    sessions = db.query(DBSession).order_by(DBSession.start_time).all()
+    return sessions

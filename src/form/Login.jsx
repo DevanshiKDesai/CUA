@@ -17,6 +17,7 @@ import {
 import React, { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../AuthContext/AuthProvider";
 import { useNavigate } from "react-router-dom";
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -28,33 +29,31 @@ const Login = () => {
   const toast = useToast();
 
   useEffect(() => {
-    setSign(true); // Indicate that a sign-in related component is active
+    setSign(true);
 
     return () => {
-      setSign(false); // Clean up when component unmounts
+      setSign(false);
     };
   }, [setSign]);
 
-  // Redirect to home if already authenticated (e.g., user navigates directly to /account/login while logged in)
   useEffect(() => {
-    if (authState.isAuth) { 
+    if (authState.isAuth) {
       console.log("Login: Already authenticated, navigating to home page.");
       navigate("/");
     }
   }, [authState.isAuth, navigate]);
 
-  // If email is not set in context (e.g., direct navigation to /account/login), redirect to sign-up to get email
   useEffect(() => {
     if (!authContextEmail) {
       console.warn("Login: No email in context, redirecting to initial signin.");
-      navigate("/account/signUp"); 
+      navigate("/account/signUp");
     }
   }, [authContextEmail, navigate]);
 
 
   async function handleSignInConfirm() {
     console.log("Login: handleSignInConfirm initiated.");
-    
+
     if (!authContextEmail) {
       toast({
         title: "Error",
@@ -64,65 +63,86 @@ const Login = () => {
         isClosable: true,
         position: "top",
       });
-      console.error("Login: Email missing from context.");
       return;
     }
 
-    setIsLoading(true); // Start loading spinner
-    console.log("Login: Loading state set to true. Attempting login confirmation.");
+    setIsLoading(true);
 
-    try {
-      const loginResult = await login(authContextEmail); 
-      
-      if (loginResult.success) {
-        console.log("Login: AuthProvider login successful.");
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+
+        try {
+          const loginResult = await login(authContextEmail, latitude, longitude);
+
+          if (loginResult.success) {
+            toast({
+              title: "Login Successful",
+              description: `Welcome back, ${loginResult.user.first_name || authContextEmail}!`,
+              status: "success",
+              duration: 3000,
+              isClosable: true,
+              position: "top",
+            });
+            navigate("/");
+          } else {
+            toast({
+              title: "Login Failed",
+              description: loginResult.message || "Failed to log in. Please try again.",
+              status: "error",
+              duration: 3000,
+              isClosable: true,
+              position: "top",
+            });
+          }
+        } catch (error) {
+          console.error("Login: Error during login confirmation:", error);
+          toast({
+            title: "Error",
+            description: "Unexpected error during login.",
+            status: "error",
+            duration: 3000,
+            isClosable: true,
+            position: "top",
+          });
+        } finally {
+          setIsLoading(false);
+        }
+      }, (err) => {
+        console.error("Geolocation failed:", err);
+        setIsLoading(false);
         toast({
-          title: "Login Successful",
-          description: `Welcome back, ${loginResult.user.first_name || authContextEmail}!`,
-          status: "success",
-          duration: 3000,
-          isClosable: true,
-          position: "top",
+            title: "Geolocation Error",
+            description: "Could not retrieve your location. Login failed.",
+            status: "error",
+            duration: 3000,
+            isClosable: true,
+            position: "top",
         });
-        // No explicit navigate here, as authState.isAuth change will trigger the useEffect above
-      } else {
-        console.log("Login: AuthProvider login failed:", loginResult.message);
-        toast({
-          title: "Login Failed",
-          description: loginResult.message || "Failed to log in. Please try again.",
-          status: "error",
-          duration: 3000,
-          isClosable: true,
-          position: "top",
-        });
-      }
-      
-    } catch (error) {
-      console.error("Login: Error during login confirmation:", error.response?.data || error.message);
+      });
+    } else {
+      console.error("Geolocation not supported");
+      setIsLoading(false);
       toast({
-        title: "Error",
-        description: "An unexpected error occurred during login. Please try again later.",
+        title: "Browser Error",
+        description: "Geolocation is not supported by your browser. Login failed.",
         status: "error",
         duration: 3000,
         isClosable: true,
         position: "top",
       });
-    } finally {
-      setIsLoading(false); // Stop loading spinner
-      console.log("Login: Loading state set to false.");
     }
   }
 
-  // If user is already authenticated, return null to prevent rendering this form
   if (authState.isAuth) {
     return null; 
   }
 
-  // If email is not in context, show a loading/redirect message
   if (!authContextEmail) {
     return (
       <Flex height="100vh" alignItems="center" justifyContent="center" flexDirection="column">
-        <Spinner size="xl" color="blue.500" />
+        <Spinner size="xl" color="green.500" />
         <Text mt={4} fontSize="lg">Redirecting...</Text>
       </Flex>
     );
@@ -136,14 +156,18 @@ const Login = () => {
       mt={15}
     >
       <Box display={"flex"} flexDirection={"column"} alignItems={"center"} border="1px solid black" p={10} mt={10}>
-        <Image src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png" alt="Walmart logo" />
+        <Image
+          src={purchasePointLogo}
+          alt="Purchase Point logo"
+          boxSize="150px" height="100px"// Optional: Adjust size as needed
+          mb={2} // Optional: Add some margin below the logo
+        />
         <Text textAlign={"center"} className="roboto-bold" fontSize={20}>
           Welcome back!
         </Text>
         <Text textAlign={"center"} mt={5}>
           Signing in as <u>{authContextEmail}</u>
         </Text>
-
         <br />
         <br />
         <FormControl>
@@ -151,7 +175,6 @@ const Login = () => {
             Email address
           </label>
           <br />
-
           <Input
             pr="4.5rem"
             type="email"
@@ -168,11 +191,11 @@ const Login = () => {
             w={400} 
             type="submit"
             onClick={handleSignInConfirm}
-            bg="#004F9A"
+            bg="#009a27ff"
             borderRadius={20}
             color={"white"}
             cursor={"pointer"}
-            _hover={{ bg: "#003F80" }}
+            _hover={{ bg: "#008013ff" }}
             isDisabled={isLoading} 
           >
             {isLoading ? (
@@ -187,7 +210,7 @@ const Login = () => {
         <br />
         <Checkbox
           defaultChecked
-          colorScheme="blue"
+          colorScheme="green"
           isChecked={true}
           className="roboto-bold"
           mt={4}
@@ -200,4 +223,3 @@ const Login = () => {
 };
 
 export default Login;
-

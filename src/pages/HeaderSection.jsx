@@ -10,6 +10,7 @@ import {
 } from "@chakra-ui/react";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom"; // Import Link and useNavigate
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
 
 export const Main = () => { // Component name remains Main
   // Hooks must be declared at the top level, before any conditional returns.
@@ -45,7 +46,7 @@ export const Main = () => { // Component name remains Main
     navigate(`/category/${category}`);
   };
 
-  // Helper function for general shop now links (e.g., Walmart+)
+  // Helper function for general shop now links 
   const handleShopNowClick = (path) => {
     navigate(path);
   };
@@ -106,7 +107,7 @@ export const Main = () => { // Component name remains Main
 
         {/* Let's Play Under $25 Card */}
         <Box
-  bg="#95BBF9" mt={8} borderRadius={8} p={4} height="250px" cursor="pointer"
+  bg="#a1f995ff" mt={8} borderRadius={8} p={4} height="250px" cursor="pointer"
   onClick={() => handleCategoryClick("Toys")}
   _hover={{ boxShadow: "lg", transform: "scale(1.01)", transition: "0.2s ease-in-out" }}>
   <Flex justifyContent={"space-around"} alignItems="flex-start">
@@ -131,7 +132,7 @@ export const Main = () => { // Component name remains Main
       <Box w={{ base: "95%", md: "50%" }} mb={{ base: 5, md: 0 }}>
         {/* Spring Savings Card (Large Banner-like section) */}
         <Box
-          height={{ base: "250px", md: "370px" }} bg="#B3CEFE" borderRadius={8} p={4} cursor="pointer"
+          height={{ base: "250px", md: "370px" }} bg="#b3fecbff" borderRadius={8} p={4} cursor="pointer"
           onClick={() => handleCategoryClick("Electronics")}
           _hover={{ boxShadow: "lg", transform: "scale(1.01)", transition: "0.2s ease-in-out" }}>
           <Flex justifyContent={"space-evenly"} alignItems="center">
@@ -240,11 +241,11 @@ export const Main = () => { // Component name remains Main
               <Text fontSize={25}>Enjoy Free Same-day delivery low prices !{" "}</Text>
               <Text fontSize="sm" mt={1}>Terms and conditions apply*</Text>
               <Box mt={4}>
-                <Text as="b" cursor="pointer" onClick={() => handleShopNowClick("/walmart-plus")} style={{ textDecoration: 'underline' }}>Join walmart+</Text>
+                <Text as="b" cursor="pointer" onClick={() => handleShopNowClick("/Purchase-plus")} style={{ textDecoration: 'underline' }}>Join Purchase Point+</Text>
               </Box>
             </Box>
             <Box w={"55%"} bg="white" color="#0170DA" borderLeftRadius={50} display="flex" alignItems="center" justifyContent="center">
-              <Image src="https://github.com/B2Kumar03/homepageImage/blob/main/walmartlogo.png?raw=true" alt="Walmart+" w="150px" />
+              <Image src={purchasePointLogo} alt="Purchase Point+" w="150px" />
             </Box>
           </Flex>
         </Box>
@@ -289,7 +290,7 @@ export const Main = () => { // Component name remains Main
 
         {/* Home Category Card */}
         <Box
-          height="350px" bg="#A5CBEE" mt={8} borderRadius={8} p={4} cursor="pointer"
+          height="350px" bg="#a5eeabff" mt={8} borderRadius={8} p={4} cursor="pointer"
           onClick={() => handleCategoryClick("Home")}
           _hover={{ boxShadow: "lg", transform: "scale(1.01)", transition: "0.2s ease-in-out" }}
           display="flex" flexDirection="column" justifyContent="space-between" alignItems="center" textAlign="center">

@@ -1,66 +1,96 @@
-// src/AuthContext/AuthProvider.jsx
-import React, { createContext, useState, useEffect, useCallback } from 'react';
-import PropTypes from 'prop-types'; 
+import React, { createContext, useState, useEffect, useCallback, useMemo } from 'react';
+import PropTypes from 'prop-types';
+import { createUser } from '../api/userApi';
 
-// Import user API functions
-import { createUser, getUserByEmail } from '../api/userApi';
+// ✅ FIX: Re-importing all your separate product lists to create a complete master list.
+// This is the most critical step to ensure all products can be found by your other pages.
+import { productList as mainProductList } from '../data/products';
+import { products as smartphoneProducts } from '../components/Smartphone';
+import { productList as shampooProducts } from '../components/KristanShampoo';
+import { packingProducts, festivalProducts } from '../components/Sunglasses';
 
-// AuthContext is created here and will be exported
 export const AuthContext = createContext();
 
-// --- Dummy Product Data for Demonstration (remains unchanged) ---
-const ALL_AVAILABLE_PRODUCTS = [
-  {
-    id: 'prod_1', name: 'Smart Home Speaker Echo (4th Gen)', price: 99.99, image: 'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcTEHwOypoMkmmTOHZDaW6YAY49vg-0VEUEiEwGHYlR45FOjXt7Ic1wLm4I8Z0tALy-PMENF87ruaBOyhZVCRakXbQCISB-4zaOHMMEke_mk_OkFfbQ6tpz6', category: 'Electronics', isSponsored: false
-  },
-  {
-    id: 'prod_2', name: 'Wireless Noise-Cancelling Headphones', price: 199.00, image: 'https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/airpods-max-select-202409-blue_FV1?wid=976&hei=916&fmt=jpeg&qlt=90&.v=azQxRkVJKzd6V3J0aGNqWFhLMzBmaVZsckZUTTZZd1pFb3lRTGNlYkF0Yy9BSXRGSWdwVEs0NXdLd3JPRVQ3TGROL2hTdHRlcnVBMFhCNlFSVHgrS01jL2RQeWJYZ1FmWXUzRFBMSzJrTlJTZy9JeUNjV2pzbzd6anYzTldHVWw', category: 'Electronics', isSponsored: false
-  },
-  {
-    id: 'prod_3', name: 'Organic Green Tea (200 Bags)', price: 15.50, image: 'https://m.media-amazon.com/images/I/41kmG9FbeCL._SX300_SY300_QL70_FMwebp_.jpg', category: 'Groceries', isSponsored: false
-  },
-  {
-    id: 'prod_4', name: 'Laptop Stand with Adjustable Height', price: 45.00, image: 'https://m.media-amazon.com/images/I/51tmSHBx7PL._SX300_SY300_QL70_FMwebp_.jpg', category: 'Office Supplies', isSponsored: false
-  },
-  {
-    id: 'prod_5', name: 'Ergonomic Office Chair', price: 250.00, image: 'https://in.steelcase.com/cdn/shop/products/Series_1_Seagull_Nickel_Otto_Ash_HD_Front_2000x.jpg?v=1747895198', category: 'Office Supplies', isSponsored: false
-  },
-  {
-    id: 'rec1', name: 'Electric Shaver for Men/Women, Rechargeable...', price: 16.99, image: 'https://m.media-amazon.com/images/I/41HIzEW0qmL._SX300_SY300_QL70_FMwebp_.jpg', isSponsored: true, category: 'Personal Care'
-  },
-  {
-    id: 'rec2', name: 'Kristin Ess Hair Deep Clean Clarifying Shampoo', price: 10.00, image: 'https://encrypted-tbn2.gstatic.com/shopping?q=tbn:ANd9GcRLTTlKr5nIJrM-8AK4Qy0o-cfsyb3n7ymVWFLbP41HyHDMXJCwUb_sAi9cBbyTr-UTws5TXDV_e3ou_zS-IOmBBjC6_ODeMBohxQoXXN1Rod0KlQ3wrG3CzAI', isSponsored: true, category: 'Hair Care'
-  },
-  {
-    id: 'rec3', name: 'CeraVe SPF 50 Face & Body Mineral Sunscreen Stick', price: 8.50, image: 'https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcRxvVDmKgN2fPxHKmfeqb6kd5q5EkItirmjSQ6RL1IJVNJ7VTcgT4XqTp7oekRjRZPTCtUnKyXXjDaBi0mT9JI0FAW51BGBqFAhM8DPICPQAisDKrmp2jjgeKQ', isSponsored: true, category: 'Skincare'
-  },
-  {
-    id: 'rec4', name: 'Colgate Optic White Renewal Toothpaste', price: 5.97, image: 'https://encrypted-tbn2.gstatic.com/shopping?q=tbn:ANd9GcRR3vPX8g89L9dJb-l-nh6xQMROgRF6FyVBKsJc2h7GTa7ayl_kQHtE-gn-HwE8mNGyoDwPbeH6oSVvCHwJfzvobtnQGw3t720_9jNVa-lANPK5BleZHgRF0A', isSponsored: true, category: 'Oral Care'
-  },
-  {
-    id: 'rec5', name: 'Reusable Shopping Bags (Set of 5)', price: 12.00, image: 'https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcRm45BKJbFhuNbcO5Dd8HqJ0o1FuqlPPBChiS1CuzRd3QjUWJ8YthA2mC1GHB7i4O7dFNauDPQcaPVhoMKin5R_OhlcaGirLZRXSRRI2sM', category: 'Home Goods', isSponsored: false
-  },
-  {
-    id: 'rec6', name: 'Stainless Steel Water Bottle (24oz)', price: 18.00, image: 'https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcRf9ilHHaAQTfbZpj8Jkz-86MdAcm7xQyvZgPY9pORyCajPLr8iLhBkvqbJfKt686qilc_K-nZhR0sfP9ZvmEGMuHtfjvi1fYKpHq97XlQp9-pdcz2fPgUy8g', category: 'Kitchenware', isSponsored: false
-  },
-  {
-    id: 'rec7', name: 'Yoga Mat Non-Slip Eco-Friendly', price: 29.99, image: 'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcQzdI1xk6ZLWCp5yB2lHDy9EehcujvOMXhDk_gaWGw_5u_g_ZrANBkfydZo-LKYbK9xa_--NbjePMj3nu3hgrlaafNke8Fu-SadISPDMrCmiUO0k_GRcoHxbQ', category: 'Sports & Outdoors', isSponsored: false
-  },
-  {
-    id: 'rec8', name: 'Portable Bluetooth Speaker', price: 75.00, image: 'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcSXbMl3vwN627n64e1-7TsE2_Pit3_-kctGbSgG3aN5_gSxv1ar5PaNYA6nZR8DwDbPUYEcjjeLMz5fG7DiN56FVwz3Ulpey0bbeZzRNFAz-ADoNeX91FN4acQ', category: 'Electronics', isSponsored: false
-  },
-  {
-    id: 'rec9', name: 'Organic Almond Milk (Half Gallon)', price: 4.29, image: 'https://www.kroger.com/product/images/large/front/0001111009999', category: 'Groceries', isSponsored: false
-  },
+// ✅ FIX: Combining all imported lists with your original dummy data.
+const combinedProducts = [
+  ...mainProductList,
+  ...smartphoneProducts,
+  ...shampooProducts,
+  ...packingProducts,
+  ...festivalProducts,
+  // Your original dummy products are preserved
+  { id: 'prod_1', name: 'Smart Home Speaker Echo (4th Gen)', price: 99.99, image: 'https://tse2.mm.bing.net/th/id/OIP.tWee84YWqtGNTyOGtQ-c5gHaGT?pid=Api&P=0&h=180', category: 'Electronics', isSponsored: false, inStock: true },
+  { id: 'prod_2', name: 'Wireless Noise-Cancelling Headphones', price: 199.00, image: 'https://tse2.mm.bing.net/th/id/OIP.9vyg-W7sbOWhhcUXteyW6AHaHa?pid=Api&P=0&h=180', category: 'Electronics', isSponsored: false, inStock: true },
+  { id: 'prod_3', name: 'Organic Green Tea (200 Bags)', price: 15.50, image: 'https://tse1.mm.bing.net/th/id/OIP.1jHGD5iio7m_enLW_mDckgHaHa?pid=Api&P=0&h=180', category: 'Groceries', isSponsored: false, inStock: true },
+  { id: 'prod_4', name: 'Laptop Stand with Adjustable Height', price: 45.00, image: 'https://tse4.mm.bing.net/th/id/OIP.WBGE6Tc8OMTmVtlmwuXltgHaHW?pid=Api&P=0&h=180', category: 'Office Supplies', isSponsored: false, inStock: true },
+  { id: 'prod_5', name: 'Ergonomic Office Chair', price: 250.00, image: 'https://tse3.mm.bing.net/th/id/OIP.AbiAgnftP8AgMOV2SSS7SQHaHa?pid=Api&P=0&h=180', category: 'Office Supplies', isSponsored: false, inStock: true },
+  { id: 'rec1', name: 'Electric Shaver for Men/Women, Rechargeable...', price: 16.99, image: 'https://tse1.mm.bing.net/th/id/OIP.hm4xUCs2lWUkG8Igd3fUygHaHa?pid=Api&P=0&h=180', isSponsored: true, category: 'Personal Care', inStock: true },
+  { id: 'rec2', name: 'Kristin Ess Hair Deep Clean Clarifying Shampoo', price: 10.00, image: 'https://tse3.mm.bing.net/th/id/OIP.8ujbZCKYYal64P76dhHQwQHaHa?pid=Api&P=0&h=180', isSponsored: true, category: 'Hair Care', inStock: true },
+  { id: 'rec3', name: 'CeraVe SPF 50 Face & Body Mineral Sunscreen Stick', price: 8.50, image: 'https://tse4.mm.bing.net/th/id/OIP.tIRcfvq0THhuYrUp9NAC_QHaHa?pid=Api&P=0&h=180', isSponsored: true, category: 'Skincare', inStock: true },
+  { id: 'rec4', name: 'Colgate Optic White Renewal Toothpaste', price: 5.97, image: 'https://tse2.mm.bing.net/th/id/OIP.C3cQujxpLzefeTCz639N6wHaHa?pid=Api&P=0&h=180', isSponsored: true, category: 'Oral Care', inStock: true },
+  { id: 'rec5', name: 'Reusable Shopping Bags (Set of 5)', price: 12.00, image: 'https://tse1.mm.bing.net/th/id/OIP.GXGWevILTwoXWiAtrEv3ogAAAA?pid=Api&P=0&h=180', category: 'Home Goods', isSponsored: false, inStock: true },
+  { id: 'rec6', name: 'Stainless Steel Water Bottle (24oz)', price: 18.00, image: 'https://tse1.mm.bing.net/th/id/OIP.bhoPmHfwGuY99MSv-okECgHaLa?pid=Api&P=0&h=180', category: 'Kitchenware', isSponsored: false, inStock: true },
+  { id: 'rec7', name: 'Yoga Mat Non-Slip Eco-Friendly', price: 29.99, image: 'https://up.yimg.com/ib/th/id/OIP.5MQkBnCMrpDd390w2r2BVgHaHS?pid=Api&rs=1&c=1&qlt=95&w=119&h=117', category: 'Sports & Outdoors', isSponsored: false, inStock: true },
+  { id: 'rec8', name: 'Portable Bluetooth Speaker', price: 75.00, image: 'https://up.yimg.com/ib/th/id/OIP.rNxkdzB6EsyKwx3tG_OZvAHaHa?pid=Api&rs=1&c=1&qlt=95&w=120&h=120', category: 'Electronics', isSponsored: false, inStock: true },
+  { id: 'rec9', name: 'Organic Almond Milk (Half Gallon)', price: 4.29, image: 'https://up.yimg.com/ib/th/id/OIP.hE2AZtB-gka4RYqtl2qKDwHaHa?pid=Api&rs=1&c=1&qlt=95&w=121&h=121', category: 'Groceries', isSponsored: false, inStock: true },
 ];
-// --- End Dummy Product Data ---
 
+// This creates the final, complete, and de-duplicated list of all products.
+const ALL_AVAILABLE_PRODUCTS = Array.from(new Map(combinedProducts.map(p => [p.id, p])).values());
+
+const initialState = {
+  isAuth: false,
+  user: null,
+};
 
 export const AuthProvider = ({ children }) => {
-  // authState initializes to false. It will only be set to true upon successful login/registration.
-  const [authState, setAuthState] = useState({ isAuth: false, user: null });
+  const [authState, setAuthState] = useState(initialState);
+  const [siferUserId, setSiferUserId] = useState(null);
+  const [latitude, setLatitude] = useState(null);
+  const [longitude, setLongitude] = useState(null);
+  const [city, setCity] = useState(null);
+  const [region, setRegion] = useState(null);
 
-  // Cart-related states and functions (remain unchanged)
+  const reverseGeocode = useCallback(async (lat, lon) => {
+    if (!lat || !lon) return;
+    const apiKey = '7584147587db66d422ef5c5369737501'; 
+    const url = `https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lon}&limit=1&appid=${apiKey}`;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Reverse geocoding failed');
+      }
+      const data = await response.json();
+      if (data && data.length > 0) {
+        const location = data[0];
+        setCity(location.name || null);
+        setRegion(location.state || null);
+      }
+    } catch (error) {
+      console.error('Error during reverse geocoding:', error);
+      setCity(null);
+      setRegion(null);
+    }
+  }, []);
+  
+  useEffect(() => {
+    if (!navigator.geolocation) {
+      console.warn("Geolocation not supported by this browser.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLatitude(pos.coords.latitude);
+        setLongitude(pos.coords.longitude);
+        reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+      },
+      (err) => {
+        console.warn("Geolocation denied/unavailable:", err.message);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }, [reverseGeocode]);
+
   const [cartItems, setCartItems] = useState(() => {
     try {
       const savedCart = localStorage.getItem('walmart_clone_cart');
@@ -137,17 +167,16 @@ export const AuthProvider = ({ children }) => {
     setEstimatedTotal(newEstimatedTotal);
   }, [cartItems]);
 
-  // UI-related states and functions (remain unchanged)
-  const [signin, setSignState] = useState(false); 
-  const [cartOpen, setCartOpen] = useState(false); 
-  const [isMenuOpen, setMenuOpen] = useState(false); 
-  const [search, setSearchQuery] = useState(''); 
-  const [productDetails, setProductDetailsState] = useState({ 
+  const [signin, setSignState] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const [search, setSearchQuery] = useState('');
+  const [productDetails, setProductDetailsState] = useState({
     image: "",
     title: null,
     price: null
   });
-  const [email, setEmailState] = useState(""); 
+  const [email, setEmailState] = useState("");
 
   const setDetails = useCallback((image, title, price) => {
     setProductDetailsState({ image: image, title: title, price: price });
@@ -173,10 +202,20 @@ export const AuthProvider = ({ children }) => {
     setEmailState(value);
   }, []);
 
-  // Authentication functions
-  const login = useCallback(async (email) => {
+  const login = useCallback(async (email, latitude, longitude) => {
     try {
-      const user = await getUserByEmail(email);
+      const response = await fetch("http://127.0.0.1:8000/users/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, latitude, longitude }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Login request failed");
+      }
+
+      const user = await response.json();
+
       if (user) {
         setAuthState({
           isAuth: true,
@@ -187,27 +226,39 @@ export const AuthProvider = ({ children }) => {
             email: user.email,
           },
         });
-        // Persist auth_user_info and update sifer_user_id upon successful login
-        localStorage.setItem('auth_user_info', JSON.stringify({
-          first_name: user.first_name,
-          last_name: user.last_name,
-          email: user.email,
-        }));
-        localStorage.setItem('sifer_user_id', user.user_id.toString()); // Ensure it's a string
-        console.log("AuthProvider: Login successful. UI auth state set. localStorage sifer_user_id updated to:", user.user_id);
+
+        localStorage.setItem(
+          "auth_user_info",
+          JSON.stringify({
+            first_name: user.first_name,
+            last_name: user.last_name,
+            email: user.email,
+          })
+        );
+        localStorage.setItem("sifer_user_id", user.user_id.toString());
+        setSiferUserId(user.user_id);
+
         return { success: true, user };
       } else {
-        return { success: false, message: "User not found with this email." };
+        return { success: false, message: "User not found" };
       }
     } catch (error) {
-      console.error("AuthProvider: Login failed:", error.response?.data || error.message);
-      return { success: false, message: error.response?.data?.detail || "Login failed due to server error." };
+      console.error("Login failed:", error.message);
+      return { success: false, message: error.message || "Server error" };
     }
   }, []);
 
   const register = useCallback(async (firstName, lastName, email) => {
     try {
-      const newUser = await createUser({ first_name: firstName, last_name: lastName, email: email });
+      const userData = {
+        first_name: firstName,
+        last_name: lastName,
+        email: email,
+        latitude: latitude,
+        longitude: longitude,
+        place_name: city
+      };
+      const newUser = await createUser(userData);
       setAuthState({
         isAuth: true,
         user: {
@@ -217,63 +268,59 @@ export const AuthProvider = ({ children }) => {
           email: newUser.email,
         },
       });
-      // Persist auth_user_info and update sifer_user_id upon successful registration
       localStorage.setItem('auth_user_info', JSON.stringify({
         first_name: newUser.first_name,
         last_name: newUser.last_name,
         email: newUser.email,
       }));
-      localStorage.setItem('sifer_user_id', newUser.user_id.toString()); // Ensure it's a string
-      console.log("AuthProvider: Registration successful. UI auth state set. localStorage sifer_user_id updated to:", newUser.user_id);
+      setSiferUserId(newUser.user_id);
+      localStorage.setItem('sifer_user_id', newUser.user_id.toString());
+
       return { success: true, user: newUser };
     } catch (error) {
       console.error("AuthProvider: Registration failed:", error.response?.data || error.message);
       return { success: false, message: error.response?.data?.detail || "Registration failed due to server error." };
     }
-  }, []);
+  }, [latitude, longitude, city]);
 
   const signOut = useCallback(() => {
     setAuthState({ isAuth: false, user: null });
-    localStorage.removeItem('auth_user_info'); // Clear authenticated user info
-    localStorage.removeItem('walmart_clone_cart'); // Clear cart on sign out
-    // DO NOT remove sifer_user_id here, it's for tracking, not UI auth state
-    console.log("AuthProvider: User signed out. UI auth state cleared. sifer_user_id retained for tracking.");
-  }, [setCartItems]);
+    localStorage.removeItem('auth_user_info');
+  }, []);
 
-  // Effect to restore authentication state from localStorage (only based on auth_user_info)
   useEffect(() => {
     const storedAuthUser = localStorage.getItem('auth_user_info');
-    console.log("AuthProvider: Initializing/Re-rendering. Checking localStorage for 'auth_user_info':", storedAuthUser);
-    if (storedAuthUser) {
+    const storedSiferId = localStorage.getItem('sifer_user_id');
+
+    if (storedSiferId) {
+        setSiferUserId(parseInt(storedSiferId, 10));
+    }
+
+    if (storedAuthUser && storedSiferId) {
       try {
         const user = JSON.parse(storedAuthUser);
-        const siferUserId = localStorage.getItem('sifer_user_id'); 
-        
         setAuthState({
           isAuth: true,
           user: {
-            user_id: siferUserId ? parseInt(siferUserId, 10) : null, 
+            user_id: parseInt(storedSiferId, 10),
             first_name: user.first_name,
             last_name: user.last_name,
             email: user.email,
           },
         });
-        console.log("AuthProvider: Restored authentication state from localStorage. User:", user.email, "Sifer ID:", siferUserId);
       } catch (e) {
         console.error("AuthProvider: Failed to restore auth state from localStorage:", e);
-        localStorage.removeItem('auth_user_info'); // Clear corrupted data
+        localStorage.removeItem('auth_user_info');
       }
-    } else {
-        console.log("AuthProvider: No 'auth_user_info' found in localStorage. UI is not authenticated.");
     }
-  }, []); 
+  }, []);
 
-  // Consolidated context value
-  const contextValue = {
+  const contextValue = useMemo(() => ({
     cartItems,
     cartCount,
     addToCart,
     updateQuantity,
+    siferUserId,
     removeItem,
     clearCart,
     subtotal,
@@ -282,10 +329,10 @@ export const AuthProvider = ({ children }) => {
     savings,
     estimatedTotal,
     allAvailableProducts: ALL_AVAILABLE_PRODUCTS,
-    authState, // This will be reactive
+    authState,
     signin,
     setSign,
-    cart: cartOpen, 
+    cart: cartOpen,
     setCart,
     email,
     setEmail,
@@ -298,9 +345,12 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     signOut,
-  };
+    city,
+    region,
+    latitude,
+    longitude,
+  }), [cartItems, cartCount, addToCart, updateQuantity, siferUserId, removeItem, clearCart, subtotal, shipping, taxes, savings, estimatedTotal, authState, signin, setSign, cartOpen, setCart, email, setEmail, isMenuOpen, handleChange, handleSearch, search, setDetails, productDetails, login, register, signOut, city, region, latitude, longitude]);
 
-  console.log("AuthProvider: Current authState:", authState);
   return (
     <AuthContext.Provider value={contextValue}>
       {children}
@@ -308,8 +358,6 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// PropTypes for AuthProvider
 AuthProvider.propTypes = {
   children: PropTypes.node.isRequired,
 };
-

@@ -22,6 +22,8 @@ import { BsListStars } from "react-icons/bs";
 import { LiaRegisteredSolid } from "react-icons/lia";
 import { AuthContext } from "../AuthContext/AuthProvider";
 import { useNavigate } from "react-router-dom";
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
+
 
 function SideNavbar({ isOpen, onClose }) {
     const {auth,name}=useContext(AuthContext)
@@ -41,12 +43,12 @@ function SideNavbar({ isOpen, onClose }) {
             alignItems="center"
           >
             <Image
-              src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png"
+              src={purchasePointLogo}
               w={10}
             />{" "}
             {auth?<Text ml={5}>Hii ,{name} </Text>:<Button
                         w="100%"
-                        bg="#004F9A"
+                        bg="#009a2cff"
                         borderRadius={20}
                         color="white"
                         onClick={()=>navigate("/account/create")}
@@ -59,11 +61,10 @@ function SideNavbar({ isOpen, onClose }) {
               <Box display="flex" alignItems="center" ml={5} className="tab" >
                 <Box>
                   <Image
-                    src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png"
-                    w={5}
+                    src={purchasePointLogo}
                   />
                 </Box>{" "}
-                <Text ml={3}>Walmart +</Text>
+                <Text ml={3}>Purchase Point +</Text>
               </Box>
               <LineHorizontal />
               <Box display="flex" alignItems="center" ml={5} className="tab">

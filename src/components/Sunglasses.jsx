@@ -367,7 +367,7 @@ const Product5 = ({ pageType }) => {
           {productsSource.length > initialDisplayCount && (
             <Button
               variant="ghost"
-              colorScheme="blue"
+              colorScheme="green"
               onClick={handleViewMoreLess}
               size="sm"
             >

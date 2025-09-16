@@ -16,6 +16,8 @@ import { SlArrowDown, SlArrowUp } from "react-icons/sl";
 import { CiLocationOn } from "react-icons/ci";
 import { IoHomeOutline } from "react-icons/io5";
 import { motion } from "framer-motion";
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
+
 
 import { Link as ReactRouterLink } from "react-router-dom";
 import { Link as ChakraLink} from "@chakra-ui/react";
@@ -43,7 +45,7 @@ export const Pannel = () => {
         justifyContent="space-between"
         w="100%"
         // p={0.5}
-        bg="#0071DC"
+        bg="#00dc30ff"
         color="white"
         alignItems="center"
       >
@@ -65,7 +67,7 @@ export const Pannel = () => {
               <Image
                 borderRadius="full"
                 boxSize="30px"
-                src="https://i5.walmartimages.com/dfw/4ff9c6c9-ad46/k2-_0a671c38-d307-447c-835e-7904ab143c26.v1.png"
+                src={purchasePointLogo}
                 alt="logo"
               />
             </Box>
@@ -163,7 +165,7 @@ export const Pannel = () => {
             </Box>
             <Box >
               <ChakraLink as={ReactRouterLink} >
-                Walmart Style
+                Purchase Point Style
               </ChakraLink>
               
             </Box>

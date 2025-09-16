@@ -1,46 +1,42 @@
+// src/components/ProductListLoop.jsx
+
 import {
   Box,
   Button,
   Circle,
   Flex,
-  HStack, // Kept in case you need it for future layouts, though not directly used in the main Flex here.
   Image,
   Text,
   useToast,
   Heading,
-  SimpleGrid
+  SimpleGrid,
 } from "@chakra-ui/react";
 import React, { useContext, useState } from "react";
 import { GoPlus } from "react-icons/go";
 import { CiHeart } from "react-icons/ci";
 import { LiaGreaterThanSolid } from "react-icons/lia";
 import { AuthContext } from "../AuthContext/AuthProvider";
-import { Link, useNavigate } from "react-router-dom";
-import { productList } from "../data/products"; // Ensure this path is correct
+import { Link } from "react-router-dom";
+import { productList } from "../data/products";
 
 const formatCurrency = (amount) => {
   return `$${parseFloat(amount).toFixed(2)}`;
 };
 
-// Renamed from Products1 to ProductListLoop
 export const ProductListLoop = () => {
   const toast = useToast();
   const { addToCart } = useContext(AuthContext);
-  const navigate = useNavigate();
   const [showAllProducts, setShowAllProducts] = useState(false);
 
-  // Display only 8 products initially, or all when "View All" is clicked
-  const displayedProducts = showAllProducts ? productList : productList.slice(0, 8);
+  const displayedProducts = showAllProducts
+    ? productList
+    : productList.slice(0, 8);
 
-  const handleAddToCart = (product) => {
-    addToCart({
-      id: product.id,
-      name: product.title, // Use product.title for name
-      price: product.price,
-      image: product.image,
-      description: product.description,
-      category: product.category, // Include category for recommendations if available in productList
-    });
+  const handleAddToCart = (product, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    addToCart(product);
     toast({
       title: `${product.title} added to cart!`,
       status: "success",
@@ -55,7 +51,7 @@ export const ProductListLoop = () => {
   };
 
   return (
-    <Box p={4} mt={10}> {/* Added mt for spacing from fixed navbar */}
+    <Box p={4} mt={10}>
       <Heading as="h2" size="lg" mb={6}>
         {showAllProducts ? "All Products" : "Featured Products"}
       </Heading>
@@ -64,6 +60,8 @@ export const ProductListLoop = () => {
         {displayedProducts.map((product) => (
           <Box
             key={product.id}
+            as={Link}
+            to={`/product/${product.id}`}
             border="1px solid #e2e8f0"
             borderRadius="md"
             p={3}
@@ -72,51 +70,65 @@ export const ProductListLoop = () => {
             boxShadow="sm"
             _hover={{ boxShadow: "md", transform: "scale(1.02)" }}
             transition="all 0.2s"
+            textDecoration="none"
           >
             <Flex justifyContent="flex-end">
-              <Circle 
-                size="30px" 
-                bg="white" 
-                _hover={{ bg: "gray.100" }} 
+              <Circle
+                size="30px"
+                bg="white"
+                _hover={{ bg: "gray.100" }}
                 cursor="pointer"
               >
                 <CiHeart size={20} />
               </Circle>
             </Flex>
 
-            {/* Link to individual product detail page */}
-            <Link to={`/product/${product.id}`}>
-              <Box h="180px" display="flex" alignItems="center" justifyContent="center">
-                <Image
-                  src={product.image}
-                  alt={product.title}
-                  maxH="100%"
-                  maxW="100%"
-                  objectFit="contain"
-                />
-              </Box>
-            </Link>
+            <Box
+              h="180px"
+              display="flex"
+              alignItems="center"
+              justifyContent="center"
+            >
+              <Image
+                src={product.image}
+                alt={product.title}
+                maxH="100%"
+                maxW="100%"
+                objectFit="contain"
+              />
+            </Box>
 
-            <Box mt={3}>
-              <Text fontWeight="bold" noOfLines={1}>{product.title}</Text>
-              <Flex justifyContent="center" alignItems="center" mt={1}>
+            <Box mt={3} h="180px"> {/* Added fixed height for consistency */}
+              <Text fontWeight="bold" noOfLines={1}>
+                {product.title}
+              </Text>
+
+              {/* ✨ ADDED THIS SECTION FOR DESCRIPTION */}
+              <Text fontSize="sm" color="gray.600" noOfLines={3} mt={1} h="60px">
+                {product.description || "No description available."}
+              </Text>
+              {/* ✨ END OF ADDED SECTION */}
+
+              <Flex justifyContent="center" alignItems="center" mt={2}>
                 <Text color="green.600" fontWeight="bold">
                   {formatCurrency(product.price)}
                 </Text>
                 {product.originalPrice && (
-                  <Text ml={2} color="gray.500" textDecoration="line-through">
+                  <Text
+                    ml={2}
+                    color="gray.500"
+                    textDecoration="line-through"
+                    fontSize="sm"
+                  >
                     {formatCurrency(product.originalPrice)}
                   </Text>
                 )}
               </Flex>
-              <Text fontSize="sm" color="gray.600" noOfLines={2} mt={1}>
-                {product.description}
-              </Text>
               <Button
                 mt={3}
                 size="sm"
                 leftIcon={<GoPlus />}
-                onClick={() => handleAddToCart(product)}
+                onClick={(e) => handleAddToCart(product, e)}
                 width="full"
                 variant="outline"
               >
@@ -127,15 +139,15 @@ export const ProductListLoop = () => {
         ))}
       </SimpleGrid>
 
-      {!showAllProducts && (
+      {productList.length > 8 && (
         <Flex justifyContent="center" mt={8}>
           <Button
             onClick={toggleShowAllProducts}
             rightIcon={<LiaGreaterThanSolid />}
-            colorScheme="blue"
+            colorScheme="green"
             variant="outline"
           >
-            View All Products
+            {showAllProducts ? "Show Less" : "View All Products"}
           </Button>
         </Flex>
       )}

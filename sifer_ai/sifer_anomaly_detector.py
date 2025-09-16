@@ -384,7 +384,7 @@ import torch.nn as nn
 # --- Database Configuration ---
 DB_NAME = os.getenv("DB_NAME", "sifer_db")
 DB_USER = os.getenv("DB_USER", "root")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "samratth")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "Devudattu4444")
 DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_PORT = os.getenv("DB_PORT", "3306")
 

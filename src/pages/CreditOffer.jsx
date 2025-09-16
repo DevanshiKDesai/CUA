@@ -8,7 +8,7 @@ const Heading4 = () => {
             <Image src="https://i5.walmartimages.com/dfw/4ff9c6c9-5626/k2-_9f1ca88f-5819-4c4c-8ae1-e15a46420d9b.v1.png?odnHeight=64&odnWidth=107&odnBg=FFFFFF"/>
          </Box>
          <Box>
-            <Text className='roboto-bold'>Earn 50% cashback on Walmart.com .</Text>
+            <Text className='roboto-bold'>Earn 50% cashback on PurchasePoint.com .</Text>
          </Box>
          <Box>
             <Text>See if You are pre-approved with no credit risk. <u>Learn how</u> </Text>

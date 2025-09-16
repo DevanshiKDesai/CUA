@@ -18,7 +18,7 @@ const Product7 = () => {
       {/* LEFT MAIN BANNER - NEW ARRIVALS */}
       <Box
         w={{ base: "100%", md: "50%" }} // Responsive width
-        bg="#3A617B"
+        bg="#3a7b3fff"
         borderRadius="lg" // Larger border-radius for softer edges
         overflow="hidden" // Ensures content stays within rounded corners
         cursor="pointer"
@@ -39,7 +39,7 @@ const Product7 = () => {
             borderRadius="full" // Fully rounded button
             mt={6}
             bg="transparent"
-            _hover={{ bg: "white", color: "#3A617B" }} // Hover effect
+            _hover={{ bg: "white", color: "#3a7b44ff" }} // Hover effect
             size="lg" // Larger button
           >
             Shop now
@@ -74,7 +74,7 @@ const Product7 = () => {
         <Box
           w="100%"
           h="250px"
-          bg="#C4D6E9"
+          bg="#c4e9c5ff"
           borderRadius="lg"
           cursor="pointer"
           onClick={() => handleRedirect("query", "Fashion")} // Changed to redirect to /search?query=Fashion
@@ -90,7 +90,7 @@ const Product7 = () => {
             <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="bold" className="roboto-bold">
               The Latest trends style
             </Text>
-            <Text as="u" _hover={{ color: "blue.700" }}>Shop now</Text>
+            <Text as="u" _hover={{ color: "green.700" }}>Shop now</Text>
           </VStack>
           <Image
             src={beautyfulGirl}
@@ -129,13 +129,13 @@ const Product7 = () => {
             <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="semi-bold" className="roboto" color="black" textShadow="1px 1px 2px rgba(0,0,0,0.7)">
               Seasonal home scents
             </Text>
-            <Text as="u" color="black" _hover={{ color: "blue.200" }}>Shop now</Text>
+            <Text as="u" color="black" _hover={{ color: "green.200" }}>Shop now</Text>
           </Box>
 
           <Box
             w={{ base: "100%", sm: "48%" }} // Responsive width for inner boxes
             h="100%"
-            bg="#86ADE4"
+            bg="#86e49cff"
             borderRadius="lg"
             cursor="pointer"
             onClick={() => handleRedirect("category", "Seasonal Products")} // Updated call
@@ -154,7 +154,7 @@ const Product7 = () => {
               <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="bold" className="roboto-bold">
                 Seasonal products
               </Text>
-              <Text as="u" _hover={{ color: "blue.700" }}>Shop now</Text>
+              <Text as="u" _hover={{ color: "green.700" }}>Shop now</Text>
             </VStack>
             <Image
               src={pro}
@@ -208,7 +208,7 @@ const Product7 = () => {
           <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="bold" className="roboto-bold" mb={4} textShadow="1px 1px 2px rgba(0,0,0,0.7)">
             Just in: easy updates
           </Text>
-          <Text as="u" _hover={{ color: "blue.200" }} textShadow="1px 1px 2px rgba(0,0,0,0.7)">Shop now</Text>
+          <Text as="u" _hover={{ color: "green.200" }} textShadow="1px 1px 2px rgba(0,0,0,0.7)">Shop now</Text>
         </VStack>
         {/* No separate Image component needed here as it's a background */}
       </Box>

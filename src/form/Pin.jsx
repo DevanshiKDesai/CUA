@@ -4,6 +4,7 @@ import { AuthContext } from "../AuthContext/AuthProvider";
 import { Link as ReactRouterLink } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { Link as ChakraLink } from "@chakra-ui/react";
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
 
 const Pin = () => {
   // Destructure setAuth, name, number, and setSign from AuthContext
@@ -49,7 +50,7 @@ const Pin = () => {
       mt={15}
     >
       <Box display={"flex"} flexDirection={"column"} alignItems={"center"}>
-        <Image src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png" alt="Walmart logo" />
+        <Image src={purchasePointLogo} alt="Purchase Point logo" />
         <Text textAlign={"center"} className="roboto-bold" fontSize={20}>
           Enter verification code
         </Text>
@@ -88,7 +89,7 @@ const Pin = () => {
             w={400}
             type="submit"
             value={isVerifying ? "Verifying..." : "Verify number"} // Change button text
-            bg="#004F9A"
+            bg="#009a2cff"
             borderRadius={20}
             color={"white"}
             cursor={isVerifying ? "not-allowed" : "pointer"} // Change cursor

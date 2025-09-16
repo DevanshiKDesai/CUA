@@ -1,5 +1,3 @@
-// File: src/form/Signin.jsx
-
 import {
   Box,
   FormControl,
@@ -15,11 +13,12 @@ import {
 import React, { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../AuthContext/AuthProvider";
 import { useNavigate } from "react-router-dom";
-
-import { getUserByEmail } from '../api/userApi'; // Import the API function to check email existence
+import { getUserByEmail } from '../api/userApi';
+import validator from 'email-validator';
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
 
 const Signin = () => {
-  const { setEmail: setAuthContextEmail, setSign } = useContext(AuthContext); // Removed authState from destructuring
+  const { setEmail: setAuthContextEmail, setSign } = useContext(AuthContext);
   const [emailInput, setEmailInput] = useState("");
   const [emailError, setEmailError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -28,19 +27,16 @@ const Signin = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    setSign(true); // Indicate that a sign-in related component is active
-
+    setSign(true);
     return () => {
-      setSign(false); // Clean up when component unmounts
+      setSign(false);
     };
   }, [setSign]);
 
-  // Removed the useEffect that was causing immediate redirect if authState.isAuth was true.
-  // The Signin page should now always render when navigated to.
-
   async function handleSubmitEmail() {
-    setEmailError(""); // Clear previous errors
+    setEmailError("");
 
+    // 1. Check if the input is empty
     if (!emailInput.trim()) {
       setEmailError("Email address is required.");
       toast({
@@ -54,9 +50,9 @@ const Signin = () => {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(emailInput)) {
-      setEmailError("Please enter a valid email address.");
+    // 2. Check the general email format (e.g., contains '@')
+    if (!validator.validate(emailInput)) {
+      setEmailError("Please enter a valid email address format.");
       toast({
         title: "Invalid Information",
         description: "Please enter a valid email address to continue.",
@@ -68,13 +64,28 @@ const Signin = () => {
       return;
     }
 
-    setIsLoading(true); // Start loading spinner
+    // ✅ FIX: 3. Add a stricter check for common email domains
+    const allowedDomainsRegex = /^[\w.-]+@(gmail\.com|yahoo\.(in|com)|outlook\.com|hotmail\.com|icloud\.com)$/i;
+    if (!allowedDomainsRegex.test(emailInput)) {
+        setEmailError("Please use an email from a major provider (e.g., Gmail, Yahoo, Outlook).");
+        toast({
+            title: "Unsupported Email Provider",
+            description: "Please enter an email address from a supported provider to continue.",
+            status: "warning",
+            duration: 3000,
+            isClosable: true,
+            position: "top",
+        });
+        return;
+    }
+
+
+    setIsLoading(true);
 
     try {
       const user = await getUserByEmail(emailInput);
       
-      // If user exists, navigate to login confirmation page
-      setAuthContextEmail(emailInput); // Set email in AuthContext for Login.jsx
+      setAuthContextEmail(emailInput);
       toast({
         title: "Account Found",
         description: `Welcome back, ${user.first_name || user.email}! Redirecting to login.`,
@@ -83,12 +94,11 @@ const Signin = () => {
         isClosable: true,
         position: "top",
       });
-      navigate("/account/login"); // Navigate to the dedicated login confirmation page
+      navigate("/account/login");
 
     } catch (error) {
-      // If error is 404 (Not Found), then email does not exist, redirect to create account
       if (error.response && error.response.status === 404) {
-        setAuthContextEmail(emailInput); // Set email in AuthContext for AccountCreateForm
+        setAuthContextEmail(emailInput);
         toast({
           title: "No Account Found",
           description: "Redirecting to account creation.",
@@ -97,9 +107,8 @@ const Signin = () => {
           isClosable: true,
           position: "top",
         });
-        navigate("/account/create"); // Redirect to the create account form
+        navigate("/account/create");
       } else {
-        // Handle other API errors
         console.error("Error checking email existence:", error.response?.data || error.message);
         toast({
           title: "Error",
@@ -111,7 +120,7 @@ const Signin = () => {
         });
       }
     } finally {
-      setIsLoading(false); // Stop loading spinner
+      setIsLoading(false);
     }
   }
 
@@ -123,7 +132,12 @@ const Signin = () => {
       mt={15}
     >
       <Box display={"flex"} flexDirection={"column"} alignItems={"center"} border="1px solid black" p={10} mt={10}>
-        <Image src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png" alt="Walmart logo" />
+        <Image
+          src={purchasePointLogo}
+          alt="Purchase Point logo"
+          boxSize="150px" height="100px"// Optional: Adjust size as needed
+          mb={2} // Optional: Add some margin below the logo
+        />
         <Text textAlign={"center"} className="roboto-bold" fontSize={20}>
           Sign in or create your account
         </Text>
@@ -144,7 +158,7 @@ const Signin = () => {
             h={20}
             onChange={(e)=>{
               setEmailInput(e.target.value);
-              setEmailError(""); // Clear error on input change
+              setEmailError("");
             }}
             value={emailInput}
             type="email"
@@ -159,12 +173,12 @@ const Signin = () => {
           <Button
             w={400}
             type="submit"
-            bg="#004F9A"
+            bg="#009a33ff"
             borderRadius={20}
             color={"white"}
             cursor={"pointer"}
             onClick={handleSubmitEmail}
-            _hover={{ bg: "#003F80" }}
+            _hover={{ bg: "#008004ff" }}
             isDisabled={isLoading}
           >
             {isLoading ? (
@@ -176,7 +190,6 @@ const Signin = () => {
             )}
           </Button>
         </FormControl>
-
         <br />
         <Text>
           Securing your personal information is our priority. <br />

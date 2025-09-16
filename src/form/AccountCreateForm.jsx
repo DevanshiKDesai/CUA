@@ -48,7 +48,7 @@ const AccountCreateForm = () => {
     }
   }, [authState.isAuth, navigate]);
 
-  // If email is not set in context, redirect to sign-up to get email
+  // Redirect to sign-in if email is not set, preventing a blank form
   useEffect(() => {
     if (!email) {
       console.warn("AccountCreateForm: No email in context, redirecting to initial signin.");
@@ -58,9 +58,8 @@ const AccountCreateForm = () => {
 
 
   async function formSubmit() {
-    setFirstNameError(""); // Clear previous errors
+    setFirstNameError("");
     setLastNameError("");
-
     let hasError = false;
     let toastDescription = "";
 
@@ -76,11 +75,11 @@ const AccountCreateForm = () => {
 
     if (!lastName.trim()) {
       setLastNameError("Last name is required.");
-      if (!hasError) toastDescription = "Last name is required."; // Only set if no other error
+      if (!hasError) toastDescription = "Last name is required.";
       hasError = true;
     } else if (lastName.trim().length < 3) {
       setLastNameError("Last name must be at least 3 characters.");
-      if (!hasError) toastDescription = "Last name must be at least 3 characters."; // Only set if no other error
+      if (!hasError) toastDescription = "Last name must be at least 3 characters.";
       hasError = true;
     }
 
@@ -96,31 +95,53 @@ const AccountCreateForm = () => {
       return;
     }
 
-    setIsLoading(true); // Start loading spinner
+    setIsLoading(true);
 
     try {
-      const result = await register(firstName, lastName, email);
+      // ✅ Get geolocation
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const latitude = position.coords.latitude;
+          const longitude = position.coords.longitude;
 
-      if (result.success) {
-        toast({
-          title: "Account Created!",
-          description: "Redirecting to home page.",
-          status: "success",
-          duration: 2000,
-          isClosable: true,
-          position: "top",
-        });
-        // No explicit navigate here, as authState.isAuth change will trigger the useEffect above
-      } else {
-        toast({
-          title: "Account Creation Failed",
-          description: result.message || "Failed to create account. Please try again.",
-          status: "error",
-          duration: 5000,
-          isClosable: true,
-          position: "top",
-        });
-      }
+          // ✅ Send to backend with existing register()
+          const result = await register(firstName, lastName, email, latitude, longitude);
+
+          if (result.success) {
+            toast({
+              title: "Account Created!",
+              description: "Redirecting to home page.",
+              status: "success",
+              duration: 2000,
+              isClosable: true,
+              position: "top",
+            });
+            navigate("/");
+          } else {
+            toast({
+              title: "Account Creation Failed",
+              description: result.message || "Failed to create account. Please try again.",
+              status: "error",
+              duration: 5000,
+              isClosable: true,
+              position: "top",
+            });
+          }
+          setIsLoading(false);
+        },
+        (error) => {
+          console.error("Geolocation error:", error);
+          toast({
+            title: "Location Access Denied",
+            description: "We could not get your location. Please allow location access.",
+            status: "warning",
+            duration: 4000,
+            isClosable: true,
+            position: "top",
+          });
+          setIsLoading(false);
+        }
+      );
     } catch (error) {
       console.error("Account creation API call failed:", error);
       toast({
@@ -131,10 +152,10 @@ const AccountCreateForm = () => {
         isClosable: true,
         position: "top",
       });
-    } finally {
-      setIsLoading(false); // Stop loading spinner
+      setIsLoading(false);
     }
   }
+
 
   // If user is already authenticated, return null to prevent rendering this form
   if (authState.isAuth) {
@@ -145,7 +166,7 @@ const AccountCreateForm = () => {
   if (!email) {
     return (
       <Flex height="100vh" alignItems="center" justifyContent="center" flexDirection="column">
-        <Spinner size="xl" color="blue.500" />
+        <Spinner size="xl" color="green.500" />
         <Text mt={4} fontSize="lg">Redirecting...</Text>
       </Flex>
     );
@@ -154,9 +175,9 @@ const AccountCreateForm = () => {
   return (
     <Box display={"flex"} flexDirection={"column"} alignItems={"center"} mt={15}>
       <Box display={"flex"} flexDirection={"column"} alignItems={"center"} border="1px solid black" p={10} mt={10}>
-        <Image src="https://i5.walmartimages.com/dfw/4ff9c6c9-d10e/k2-_ef2c8660-96ed-4f64-891d-329fa488c482.v1.png" alt="Walmart logo" />
+        <Image src="" alt="Purchase Point logo" />
         <Text textAlign={"center"} className="roboto-bold" fontSize={20}>
-          Create your Walmart account
+          Create a account
         </Text>
         <Text textAlign={"center"} mt={5}>
           Email Address <u>{email}</u>
@@ -202,12 +223,12 @@ const AccountCreateForm = () => {
         <Button
           w={400}
           type="submit"
-          bg="#004F9A"
+          bg="#009a27ff"
           borderRadius={20}
           color={"white"}
           cursor={"pointer"}
           onClick={formSubmit}
-          _hover={{ bg: "#003F80" }}
+          _hover={{ bg: "#00803eff" }}
           isDisabled={isLoading}
         >
           {isLoading ? (
@@ -222,7 +243,7 @@ const AccountCreateForm = () => {
         <br /><br />
         <Checkbox
           defaultChecked
-          colorScheme="blue"
+          colorScheme="green"
           isChecked={true}
           className="roboto-bold"
         >

@@ -14,6 +14,7 @@ import React from "react";
 import { CiLocationOn } from "react-icons/ci";
 import { IoHomeOutline } from "react-icons/io5";
 import { FaGreaterThan } from "react-icons/fa6";
+import purchasePointLogo from "../assets/purchase-point-logo1.png";
 
 const Modalhome = ({ onClose, isOpen }) => {
   
@@ -28,13 +29,13 @@ const Modalhome = ({ onClose, isOpen }) => {
   lg: 545,
   xl: 550,
   
-}} bg="#0071DC">
+}} bg="#00dc1aff">
           <Flex mt={100} justifyContent="center">
             <Box>
               <Image
                 borderRadius="full"
                 boxSize="50px"
-                src="https://i5.walmartimages.com/dfw/4ff9c6c9-486e/k2-_4be6f532-b0b2-4480-bb65-d53586e87193.v1.png"
+                src={purchasePointLogo}
                 alt="logo"
               />
               <Text color="white" fontWeight={500}>
@@ -45,7 +46,7 @@ const Modalhome = ({ onClose, isOpen }) => {
               <Image
                 borderRadius="full"
                 boxSize="50px"
-                src="https://i5.walmartimages.com/dfw/4ff9c6c9-944a/k2-_333618e2-7327-4081-990e-7870dd062248.v1.png"
+                src={purchasePointLogo}
                 alt="logo"
               />
               <Text color="white" fontWeight={500}>
@@ -56,7 +57,7 @@ const Modalhome = ({ onClose, isOpen }) => {
               <Image
                 borderRadius="full"
                 boxSize="50px"
-                src="https://i5.walmartimages.com/dfw/4ff9c6c9-4637/k2-_c8d39665-dac4-474a-9fb7-ab5feeb647b5.v1.png"
+                src={purchasePointLogo}
                 alt="logo"
               />
               <Text color="white" fontWeight={500}>
@@ -90,7 +91,7 @@ const Modalhome = ({ onClose, isOpen }) => {
                 <Button
                   borderRadius="full"
                   w="300px"
-                  bg="#0071DC"
+                  bg="#0fdc00ff"
                   color="white"
                 >
                   Add Address
